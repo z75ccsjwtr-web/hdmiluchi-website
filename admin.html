@@ -25,7 +25,7 @@
 <form id="song-editor" class="auth-form" hidden>
 <label>Release<select name="song"><option value="">New release</option></select></label>
 <label>Title<input name="title" required maxlength="150"></label>
-<label>Price (USD)<input name="price" type="number" min="0.01" max="100000" step="0.01" value="1.99" required></label>
+<label>Price (USD)<input name="price" type="number" min="0.01" max="100000" step="0.01" value="0.50" required></label>
 <label>Display order<input name="order" type="number" min="0" max="100000" step="1" value="0" required></label>
 <label><input name="published" type="checkbox"> Published in database</label>
 <label>Scheduled publish (local time)<input type="datetime-local" name="publish_at"></label><label>Scheduled removal (local time)<input type="datetime-local" name="unpublish_at"></label><p class="tiny">Dates are saved only; automatic scheduling is not yet enabled.</p><label>Cover artwork (JPEG, PNG, WebP)<input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -54,7 +54,7 @@
  function fillEditor(){
    const s=songs.find(x=>x.id===editor.elements.song.value);
    editor.elements.title.value=s?.title||'';
-   editor.elements.price.value=((s?.price_cents??199)/100).toFixed(2);
+   editor.elements.price.value=((s?.price_cents??50)/100).toFixed(2);
    editor.elements.order.value=s?.display_order??0;
    editor.elements.published.checked=s?.is_published===true; for(const k of ['publish_at','unpublish_at']){const d=s?.[k]?new Date(s[k]):null;editor.elements[k].value=d?new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16):'';}
    for(const name of ['cover','preview','full']) editor.elements[name].value='';
