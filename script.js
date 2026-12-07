@@ -120,8 +120,20 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     },0);
   };
 
+  const vipCode=new URLSearchParams(location.search).get('vip');
+  const vipPanel=document.createElement('section');
+  vipPanel.style.cssText='padding:16px;border:1px solid #315273;margin:12px 0';
+  vipPanel.hidden=true;
+  const vipStatus=document.createElement('p'),vipClaim=document.createElement('button'),vipList=document.createElement('div');
+  vipClaim.type='button';vipClaim.className='button';vipClaim.textContent='CLAIM VIP PASS';vipClaim.hidden=true;
+  vipPanel.append(vipStatus,vipClaim,vipList);
+  const library=document.querySelector('#fan-library');if(library)library.before(vipPanel);
+  let vipUser=null,vipVersion=0,vipBusy=false;
+  async function vipRefresh(user){const version=++vipVersion;vipUser=user;vipList.replaceChildren();vipClaim.hidden=!user||!vipCode;vipPanel.hidden=!user&&!vipCode;vipStatus.textContent=vipCode?(user?'Claim your single-use VIP pass.':'Sign in or register and confirm your email to claim VIP.'): 'VIP access';if(!user)return;try{const r=await client.rpc('vip_my_songs');if(version!==vipVersion)return;if(r.error)throw Error(r.error.message);if(!vipCode&&!r.data.length){vipPanel.hidden=true;return;}for(const t of r.data){const p=document.createElement('p');p.textContent=t.title+' — '+(t.used?'Used':'VIP granted; playback not yet available');vipList.append(p);}}catch(e){if(version===vipVersion)vipStatus.textContent='VIP status unavailable: '+e.message;}}
+  vipClaim.onclick=async()=>{if(vipBusy||!vipUser||!vipCode)return;vipBusy=true;vipClaim.disabled=true;const user=vipUser;try{const r=await client.rpc('vip_redeem_pass',{pass_code:vipCode});if(r.error)throw Error(r.error.message);if(vipUser?.id!==user.id)return;await vipRefresh(user);vipClaim.hidden=true;vipStatus.textContent='VIP redeemed. '+r.data+' new song grants. Playback integration pending.';const u=new URL(location.href);u.searchParams.delete('vip');history.replaceState(null,'',u);}catch(e){if(vipUser?.id===user.id)vipStatus.textContent='VIP claim failed: '+e.message;}finally{vipBusy=false;vipClaim.disabled=false;}};
   const showSession = (user) => {
     refreshLibrary(user);
+    setTimeout(()=>vipRefresh(user),0);
     const signedIn = Boolean(user);
     forms.hidden = signedIn;
     sessionPanel.hidden = !signedIn;
