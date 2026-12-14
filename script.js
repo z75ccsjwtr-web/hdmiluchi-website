@@ -42,6 +42,58 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
   });
 
+  // Fan password recovery: use the existing Supabase client and email service.
+  const recoveryURL = new URL(location.pathname, location.origin);
+  recoveryURL.searchParams.set('reset','1');
+  const recoveryRequested = new URLSearchParams(location.search).get('reset') === '1';
+  let recovering = false;
+  const forgot = document.createElement('button');
+  forgot.type = 'button';
+  forgot.className = 'button button-wide';
+  forgot.textContent = 'FORGOT PASSWORD?';
+  signinForm.append(forgot);
+  const resetForm = document.createElement('form');
+  resetForm.className = 'auth-form';
+  resetForm.hidden = true;
+  resetForm.innerHTML = '<h3>RESET PASSWORD</h3><label for="new-fan-password">New password</label><input id="new-fan-password" type="password" autocomplete="new-password" minlength="8" required><label for="confirm-fan-password">Confirm new password</label><input id="confirm-fan-password" type="password" autocomplete="new-password" minlength="8" required><button class="button button-wide" type="submit">SAVE NEW PASSWORD</button>';
+  sessionPanel.after(resetForm);
+  forgot.addEventListener('click', async () => {
+    const email = signinForm.elements.email;
+    if (!email.reportValidity()) return;
+    forgot.disabled = true;
+    setMessage('Requesting password recovery…');
+    try {
+      const {error} = await client.auth.resetPasswordForEmail(email.value.trim(), {redirectTo: recoveryURL.href});
+      if (error && error.status === 429) setMessage('Please wait before requesting another reset email.', true);
+      else if (error && (!error.status || error.status >= 500)) setMessage('Recovery service unavailable. Please try again later.', true);
+      else setMessage('If an account exists for this email, check your inbox and spam folder for a password reset link.');
+    } catch { setMessage('Recovery service unavailable. Please try again later.', true); }
+    finally { forgot.disabled = false; }
+  });
+  resetForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!recovering) return;
+    const password = resetForm.querySelector('#new-fan-password').value;
+    if (password !== resetForm.querySelector('#confirm-fan-password').value) return setMessage('Passwords do not match.', true);
+    setBusy(resetForm,true);
+    try {
+      const {error} = await client.auth.updateUser({password});
+      if (error) return setMessage(error.message,true);
+      resetForm.reset();
+      const result = await client.auth.signOut({scope:'local'});
+      recovering = false;
+      resetForm.hidden = true;
+      history.replaceState(null,'',location.pathname+'#account');
+      if (result.error) { showSession((await client.auth.getSession()).data.session?.user || null); setMessage('Password updated. Please sign out and sign in again.'); }
+      else { showSession(null); setMessage('Password updated. Sign in with your new password.'); }
+    } catch { setMessage('Unable to complete reset. Please try again.',true); }
+    finally { setBusy(resetForm,false); }
+  });
+  if (recoveryRequested) {
+    // Preserve the authentication fragment until Supabase has processed it.
+    setMessage('Checking your password recovery link…');
+  }
+
   const subscriberCount = document.querySelector('#subscriber-count');
   const subscriberBox = subscriberCount?.parentElement;
   const counterSection = subscriberBox?.parentElement;
@@ -132,6 +184,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
   async function vipRefresh(user){const version=++vipVersion;vipUser=user;vipList.querySelectorAll('audio').forEach(a=>{a.pause();a.removeAttribute('src');a.load();});vipList.replaceChildren();vipClaim.hidden=!user||!vipCode;vipPanel.hidden=!user&&!vipCode;vipStatus.textContent=vipCode?(user?'Claim your single-use VIP pass.':'Sign in or register and confirm your email to claim VIP.'): 'VIP access';if(!user)return;try{const r=await client.rpc('vip_my_songs');if(version!==vipVersion)return;if(r.error)throw Error(r.error.message);if(!vipCode&&!r.data.length){vipPanel.hidden=true;return;}for(const t of r.data){const p=document.createElement('p');p.textContent=t.title+' — '+(t.used?'Used':'One VIP listening session');vipList.append(p);if(!t.used){const b=document.createElement('button');b.type='button';b.className='button';b.textContent='START VIP SESSION';const a=document.createElement('audio');a.controls=false;a.hidden=true;a.preload='none';a.loop=false;const status=document.createElement('p');const play=document.createElement('button');play.type='button';play.className='button';play.textContent='PLAY ONCE';play.hidden=true;let timer,finished=false;const finish=(msg)=>{if(finished)return;finished=true;clearTimeout(timer);a.pause();a.removeAttribute('src');a.load();play.hidden=true;status.textContent=msg;};a.addEventListener('ended',()=>finish('VIP session finished.'));a.addEventListener('error',()=>finish('Playback interrupted. Contact support.'));play.onclick=async()=>{if(finished)return;play.disabled=true;try{await a.play();play.hidden=true;status.textContent='Playing your VIP song…';}catch{if(!finished){play.disabled=false;status.textContent='Tap PLAY ONCE to start audio.';}}};b.onclick=async()=>{if(!confirm('Start your single VIP session? Your grant is consumed when authorized.'))return;b.disabled=true;status.textContent='Preparing session…';try{const r=await client.functions.invoke('vip-playback',{body:{song_id:t.song_id}});if(version!==vipVersion)return;if(r.error||!r.data?.url)throw Error('Playback unavailable');a.src=r.data.url;b.hidden=true;play.hidden=false;timer=setTimeout(()=>finish('VIP session expired.'),600000);status.textContent='Tap PLAY ONCE. Session expires in 10 minutes.';}catch(e){if(version===vipVersion){status.textContent='Unable to start. Your grant may have been consumed; contact support.';b.disabled=false;}}};vipList.append(b,play,a,status);}}}catch(e){if(version===vipVersion)vipStatus.textContent='VIP status unavailable: '+e.message;}}
   vipClaim.onclick=async()=>{if(vipBusy||!vipUser||!vipCode)return;vipBusy=true;vipClaim.disabled=true;const user=vipUser;try{let device=localStorage.getItem('hdmi-vip-browser');if(!device){device=crypto.randomUUID();localStorage.setItem('hdmi-vip-browser',device);}const r=await client.rpc('vip_redeem_bound_pass',{pass_code:vipCode,browser_id:device});if(r.error)throw Error(r.error.message);if(vipUser?.id!==user.id)return;await vipRefresh(user);vipClaim.hidden=true;vipStatus.textContent='VIP redeemed. '+r.data+' new song grants. Select a song to start your VIP session.';const u=new URL(location.href);u.searchParams.delete('vip');history.replaceState(null,'',u);}catch(e){if(vipUser?.id===user.id)vipStatus.textContent='VIP claim failed: '+e.message;}finally{vipBusy=false;vipClaim.disabled=false;}};
   const showSession = (user) => {
+    if (recovering) { forms.hidden=true; sessionPanel.hidden=true; resetForm.hidden=false; return; }
     refreshLibrary(user);
     setTimeout(()=>vipRefresh(user),0);
     const signedIn = Boolean(user);
@@ -189,5 +242,20 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     if (error) setMessage(error.message, true);
     else showSession(data.session?.user || null);
   });
-  client.auth.onAuthStateChange((_event, session) => showSession(session?.user || null));
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY' && session) {
+      recovering = true;
+      refreshLibrary(null);
+      setTimeout(()=>vipRefresh(null),0);
+      location.hash = 'account';
+      showSession(session.user);
+      setMessage('Enter and confirm your new password.');
+    } else {
+      showSession(session?.user || null);
+      if (recoveryRequested && !recovering && event === 'INITIAL_SESSION') {
+        location.hash = 'account';
+        setMessage('If your recovery link has expired, request a new one using Forgot Password.',true);
+      }
+    }
+  });
 })();
