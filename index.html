@@ -85,6 +85,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
 
     <section id="store" aria-label="Music store" style="padding:0">
       <div class="section" style="padding-bottom:20px"><p class="eyebrow">SUPPORT INDEPENDENT MUSIC</p><h2>FULL PROJECT — <em>SUPPORT THE ARTIST</em></h2><div class="price">$5.00 <small>USD equivalent in Bitcoin · one payment for the full current project</small></div><p>As appreciation for supporting HDmiLuchi, receive access to the entire current project in your private My Music library when checkout launches. Thank you for supporting independent music.</p><button class="button button-wide" disabled>FULL PROJECT CHECKOUT — COMING SOON</button><p class="tiny">Checkout is not yet enabled. Do not send payment yet. Wallet fees and any applicable taxes will be disclosed before payment.</p></div>
+      <div class="section"><p class="eyebrow">WELCOME GIFT</p><h2>CHOOSE ONE <em>FREE SONG</em></h2><p>One free song per verified fan account. Your selection is final and goes into My Music. Choose an available released track below.</p><p id="free-song-status" role="status" aria-live="polite"></p></div>
       <div id="catalog-status" class="section" role="status" aria-live="polite">Loading music store…</div>
       <div id="catalog-releases"></div>
       <div style="padding:0 7vw 24px"><button id="catalog-retry" type="button" class="button">REFRESH MUSIC STORE</button></div>
@@ -202,7 +203,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="script.js?v=fan-password-reset-2"></script>
+  <script src="script.js?v=free-song-1"></script>
   <script>
   (() => {
     const config=window.HDMI_SUPABASE_CONFIG;
@@ -247,9 +248,15 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
         if(coverURL){cover.alt=title+' — official cover artwork';cover.hidden=false;cover.onerror=()=>{cover.hidden=true;placeholder.hidden=false;placeholder.style.display='flex'};cover.src=coverURL;}
         const audio=q('audio'), note=q('.preview-status'), previewURL=mediaURL(song.preview_audio_path,'song-previews');
         if(previewURL){audio.hidden=false;audio.setAttribute('aria-label',title+' preview');note.textContent='Hit Play Now';audio.onerror=()=>{note.textContent='Preview temporarily unavailable.'};audio.src=previewURL;}
+        const claim=document.createElement('button');
+        claim.type='button';claim.className='button button-wide';
+        claim.dataset.freeSong=song.id;claim.dataset.songTitle=title;
+        claim.textContent='CLAIM YOUR FREE SONG';
+        q('.song-title').parentElement.append(claim);
         fragment.append(part);
       });
       root.replaceChildren(fragment);
+      document.dispatchEvent(new Event('hdmi-catalog-rendered'));
     }
     async function loadCatalog() {
       const current=++version;
