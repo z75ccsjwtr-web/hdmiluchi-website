@@ -84,6 +84,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
     </section>
 
     <section id="store" aria-label="Music store" style="padding:0">
+      <div class="section" style="padding-bottom:20px"><p class="eyebrow">SUPPORT INDEPENDENT MUSIC</p><h2>FULL PROJECT — <em>SUPPORT THE ARTIST</em></h2><div class="price">$5.00 <small>USD equivalent in Bitcoin · one payment for the full current project</small></div><p>As appreciation for supporting HDmiLuchi, receive access to the entire current project in your private My Music library when checkout launches. Thank you for supporting independent music.</p><button class="button button-wide" disabled>FULL PROJECT CHECKOUT — COMING SOON</button><p class="tiny">Checkout is not yet enabled. Do not send payment yet. Wallet fees and any applicable taxes will be disclosed before payment.</p></div>
       <div id="catalog-status" class="section" role="status" aria-live="polite">Loading music store…</div>
       <div id="catalog-releases"></div>
       <div style="padding:0 7vw 24px"><button id="catalog-retry" type="button" class="button">REFRESH MUSIC STORE</button></div>
@@ -96,15 +97,14 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
               <p class="eyebrow release-label"></p>
               <h3 class="song-title"></h3>
               <p class="muted">HDmiLuchi🎧</p>
-              <div class="price"><span class="song-price"></span> <small>USD equivalent · target total including priority Bitcoin network fee</small></div>
-              <p class="tiny">Actual wallet fees vary; final total may differ. Any legally required tax will be disclosed before payment.</p>
+              <p class="muted">Included in the $5 full-project offer.</p>
+              
               <div class="sample-box">
                 <div class="sample-label"><span>PREVIEW</span><span>15–30 SEC</span></div>
                 <audio controls controlsList="nodownload" disablePictureInPicture preload="none" hidden></audio>
                 <p class="tiny preview-status">Preview unavailable</p>
               </div>
-              <button class="button button-wide" disabled>BITCOIN CHECKOUT — COMING SOON</button>
-              <p class="tiny">Full track access will unlock after a verified payment. No payment is collected. <a href="#bitcoin" style="color:#8fcfff">Bitcoin help ↗</a></p>
+              <p class="tiny">Full-project access will unlock after verified payment when checkout launches. <a href="#bitcoin" style="color:#8fcfff">Bitcoin help ↗</a></p>
             </div>
           </article>
         </section>
@@ -117,7 +117,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
     </section>
 
     <section class="section split bitcoin" id="bitcoin">
-      <div><p class="eyebrow">PAY THE ARTIST DIRECTLY</p><h2>BITCOIN <em>HELP</em></h2><p class="muted">Bitcoin checkout is in development. Each order will need its own invoice and verified payment before a track is unlocked.</p></div>
+      <div><p class="eyebrow">PAY THE ARTIST DIRECTLY</p><h2>BITCOIN <em>HELP</em></h2><p class="muted">Bitcoin checkout is in development. The $5 full-project offer will require a verified Bitcoin payment before access is granted.</p></div>
       <div class="info-panel"><strong>BITCOIN CHECKOUT — COMING SOON</strong><p>Checkout is not yet enabled. Do not buy or send Bitcoin for a music order until checkout is available.</p>
         <details style="padding:14px;margin:16px 0;border:1px solid #285fa8;border-radius:8px;text-align:left">
           <summary style="cursor:pointer;color:#8fcfff;font-weight:bold">New to Bitcoin? Cash App step-by-step guide</summary>
@@ -127,7 +127,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
             <li>Follow Cash App's identity verification instructions if prompted.</li>
             <li>When our checkout is available, select Buy Bitcoin and review the amount, fees and limits before confirming.</li>
             <li>Follow your HDmiLuchi checkout invoice instructions. Check the supported network, recipient and exact amount before sending.</li>
-            <li>After verified payment, your purchased music will be available in My Music.</li>
+            <li>After verified payment, your full current project will be available in My Music.</li>
           </ol>
           <p><a href="https://cash.app/bitcoin" target="_blank" rel="noopener noreferrer" style="color:#8fcfff">Official Cash App Bitcoin guide ↗</a></p>
           <p class="tiny">Cash App purchase fees, withdrawal minimums and regional restrictions may apply. Small on-chain payments may not be supported. Bitcoin prices fluctuate and transfers are irreversible. Do not send payment yet.</p>
@@ -240,7 +240,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
         em.textContent=i===0?'STORE':'RELEASE';heading.append(em);
         q('.release-label').textContent=ordinals[i]?ordinals[i]+' SINGLE':'SINGLE';
         q('.song-title').textContent=title;
-        q('.song-price').textContent=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(song.price_cents/100);
+
         const cover=q('img'), placeholder=q('.art-placeholder');
         const coverURL=mediaURL(song.cover_image_path,'cover-artwork');
         placeholder.hidden=Boolean(coverURL);placeholder.style.display=coverURL?'none':'flex';
