@@ -150,6 +150,13 @@ document.querySelector('#year').textContent = new Date().getFullYear();
         if (error) throw error;
         panel.replaceChildren();
         if (!data.length) { panel.textContent = 'Your library is empty. Purchased songs will appear here.'; return; }
+        // Artwork is public metadata only; playback authorization remains unchanged.
+        let covers=[];
+        try {
+          const result=await client.from('songs').select('id,title,cover_image_path').in('title',[...new Set(data.map(t=>t.title))]);
+          if(!result.error && Array.isArray(result.data))covers=result.data;
+        } catch {}
+        if(version!==libraryVersion)return;
         for (const track of data) {
           const item = document.createElement('div');
           item.style.cssText = 'width:100%;padding:12px 0';
@@ -168,6 +175,22 @@ document.querySelector('#year').textContent = new Date().getFullYear();
             } catch { if(version===libraryVersion)status.textContent='Unable to load track. Please try again.'; }
             finally {play.disabled=false;}
           });
+          const matches=covers.filter(c=>c.title===track.title);
+          const cover=matches.find(c=>c.id===(track.song_id||track.id))||(matches.length===1?matches[0]:null);
+          const raw=track.cover_image_path||cover?.cover_image_path;
+          if(typeof raw==='string'&&raw.trim()){
+            try{
+              const u=new URL(raw,location.href), project=new URL(config.url);
+              if(!u.username&&!u.password&&/\\.(png|jpe?g|webp)$/i.test(u.pathname)&&
+                ((u.origin===location.origin&&u.pathname.startsWith('/assets/'))||
+                 (u.origin===project.origin&&u.pathname.startsWith('/storage/v1/object/public/cover-artwork/')))){
+                const img=document.createElement('img');
+                img.alt=track.title+' — cover artwork';img.loading='lazy';
+                img.style.cssText='display:block;width:100%;max-width:240px;aspect-ratio:1;object-fit:cover;border-radius:12px;margin:0 auto 12px';
+                img.onerror=()=>img.remove();img.src=u.href;item.append(img);
+              }
+            }catch{}
+          }
           item.append(title,play,audio,status); panel.append(item);
         }
       } catch { if(version===libraryVersion){panel.textContent='Library temporarily unavailable. Refresh to try again.';libraryUser=undefined;} }
