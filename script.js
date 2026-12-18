@@ -131,6 +131,64 @@ document.querySelector('#year').textContent = new Date().getFullYear();
   setInterval(refreshSubscribers,60000);
   document.addEventListener('visibilitychange',refreshSubscribers);
 
+  // Resolve only approved public artwork paths. Never expose private audio paths here.
+  const artworkURL = (raw) => {
+    if(typeof raw !== 'string' || !raw.trim()) return null;
+    try {
+      const value=raw.trim();
+      const project=new URL(config.url);
+      let u=new URL(value,location.href);
+      // Older release records may store the bucket-relative object name rather than a full URL.
+      if(!/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(value) && !value.startsWith('assets/')) {
+        const path=value.replace(/^cover-artwork\//,'');
+        if(path.split('/').some(part=>!part||part==='.'||part==='..')) return null;
+        u=new URL('/storage/v1/object/public/cover-artwork/'+path.split('/').map(encodeURIComponent).join('/'),project);
+      }
+      if(u.username||u.password||!/\.(png|jpe?g|webp)$/i.test(u.pathname))return null;
+      if(u.origin===location.origin && u.pathname.startsWith('/assets/'))return u.href;
+      if(u.origin===project.origin && u.pathname.startsWith('/storage/v1/object/public/cover-artwork/'))return u.href;
+    } catch {}
+    return null;
+  };
+  async function lookupArtwork(tracks) {
+    const titles=[...new Set(tracks.map(t=>t.title).filter(t=>typeof t==='string'&&t))];
+    if(!titles.length)return [];
+    const ids=[...new Set(tracks.map(t=>t.song_id).filter(Boolean))];
+    // Prefer stable song IDs, and support older library RPC results that return titles only.
+    const results=await Promise.allSettled([
+      ids.length?client.from('songs').select('id,title,cover_image_path').in('id',ids):Promise.resolve({data:[]}),
+      client.from('songs').select('id,title,cover_image_path').in('title',titles)
+    ]);
+    const rows=new Map();
+    for(const r of results)if(r.status==='fulfilled'&&!r.value.error&&Array.isArray(r.value.data))for(const row of r.value.data)rows.set(String(row.id),row);
+    return [...rows.values()];
+  }
+  function appendArtwork(item,track,covers) {
+    const normalize=t=>String(t||'').trim().toLowerCase();
+    const matches=covers.filter(c=>normalize(c.title)===normalize(track.title));
+    const songId=track.song_id||track.id;
+    const exact=covers.find(c=>songId!=null&&String(c.id)===String(songId));
+    const match=exact||(!track.song_id&&matches.length===1?matches[0]:null);
+    const local={'freaknicc':'assets/freaknicc-cover.png','addicted':'assets/addicted-cover.png'};
+    const candidates=[...new Set([track.cover_image_path,match?.cover_image_path,local[normalize(track.title)]].map(artworkURL).filter(Boolean))];
+    const art=document.createElement('div');
+    art.style.cssText='width:100%;max-width:280px;margin:0 auto 12px;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#101e30;display:grid;place-items:center';
+    const fallback=document.createElement('span');
+    fallback.textContent=track.title+' — cover unavailable';fallback.style.cssText='padding:16px;text-align:center;color:#a5c7e9';
+    art.append(fallback);
+    if(candidates.length){
+      const img=document.createElement('img');
+      img.alt=track.title+' — official cover artwork';
+      img.style.cssText='display:block;width:100%;height:100%;object-fit:contain;grid-area:1/1';
+      fallback.style.gridArea='1/1';
+      let next=0;
+      img.onload=()=>{fallback.hidden=true;};
+      img.onerror=()=>{if(next<candidates.length)img.src=candidates[next++];else{img.remove();fallback.hidden=false;}};
+      img.src=candidates[next++];art.append(img);
+    }
+    item.append(art);
+  }
+
   let libraryVersion = 0;
   let libraryUser;
   const refreshLibrary = (user) => {
@@ -141,7 +199,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     libraryUser = uid;
     const version = ++libraryVersion;
     panel.querySelectorAll('audio').forEach(a => { a.pause(); a.removeAttribute('src'); a.load(); });
-    panel.textContent = uid ? 'Loading your music…' : 'Sign in to access your purchased music.';
+    panel.textContent = uid ? 'Loading your music…' : 'Sign in to access your available music.';
     if (!uid) return;
     setTimeout(async () => {
       try {
@@ -149,20 +207,15 @@ document.querySelector('#year').textContent = new Date().getFullYear();
         if (version !== libraryVersion) return;
         if (error) throw error;
         panel.replaceChildren();
-        if (!data.length) { panel.textContent = 'Your library is empty. Purchased songs will appear here.'; return; }
-        // Artwork is public metadata only; playback authorization remains unchanged.
-        let covers=[];
-        try {
-          const result=await client.from('songs').select('id,title,cover_image_path').in('title',[...new Set(data.map(t=>t.title))]);
-          if(!result.error && Array.isArray(result.data))covers=result.data;
-        } catch {}
+        if (!data.length) { panel.textContent = 'Your library is empty. Songs you have been granted access to will appear here.'; return; }
+        const covers=await lookupArtwork(data);
         if(version!==libraryVersion)return;
         for (const track of data) {
           const item = document.createElement('div');
           item.style.cssText = 'width:100%;padding:12px 0';
           const title = document.createElement('strong'); title.textContent = track.title;
           const play = document.createElement('button'); play.type='button'; play.className='button button-wide'; play.textContent='PLAY TRACK';
-          const audio = document.createElement('audio'); audio.controls=true; audio.preload='none'; audio.hidden=true; audio.style.width='100%'; audio.setAttribute('controlsList','nodownload'); audio.setAttribute('disablePictureInPicture','');
+          const audio = document.createElement('audio'); audio.controls=true; audio.setAttribute('aria-label',track.title+' full track'); audio.preload='none'; audio.hidden=true; audio.style.width='100%'; audio.setAttribute('controlsList','nodownload'); audio.setAttribute('disablePictureInPicture','');
           const status = document.createElement('small'); status.setAttribute('role','status');
           play.addEventListener('click', async () => {
             play.disabled=true; status.textContent='Preparing playback…';
@@ -175,87 +228,23 @@ document.querySelector('#year').textContent = new Date().getFullYear();
             } catch { if(version===libraryVersion)status.textContent='Unable to load track. Please try again.'; }
             finally {play.disabled=false;}
           });
-          const matches=covers.filter(c=>c.title===track.title);
-          const cover=matches.find(c=>c.id===(track.song_id||track.id))||(matches.length===1?matches[0]:null);
-          const raw=track.cover_image_path||cover?.cover_image_path;
-          if(typeof raw==='string'&&raw.trim()){
-            try{
-              const u=new URL(raw,location.href), project=new URL(config.url);
-              if(!u.username&&!u.password&&/\\.(png|jpe?g|webp)$/i.test(u.pathname)&&
-                ((u.origin===location.origin&&u.pathname.startsWith('/assets/'))||
-                 (u.origin===project.origin&&u.pathname.startsWith('/storage/v1/object/public/cover-artwork/')))){
-                const img=document.createElement('img');
-                img.alt=track.title+' — cover artwork';img.loading='lazy';
-                img.style.cssText='display:block;width:100%;max-width:240px;aspect-ratio:1;object-fit:cover;border-radius:12px;margin:0 auto 12px';
-                img.onerror=()=>img.remove();img.src=u.href;item.append(img);
-              }
-            }catch{}
-          }
+          appendArtwork(item,track,covers);
           item.append(title,play,audio,status); panel.append(item);
         }
       } catch { if(version===libraryVersion){panel.textContent='Library temporarily unavailable. Refresh to try again.';libraryUser=undefined;} }
     },0);
   };
 
-  const vipCode=new URLSearchParams(location.search).get('vip');
+  // Existing administrator-authorized VIP listening remains available; no public redemption.
   const vipPanel=document.createElement('section');
   vipPanel.style.cssText='padding:16px;border:1px solid #315273;margin:12px 0';
   vipPanel.hidden=true;
-  const vipStatus=document.createElement('p'),vipClaim=document.createElement('button'),vipList=document.createElement('div');
-  vipClaim.type='button';vipClaim.className='button';vipClaim.textContent='CLAIM VIP PASS';vipClaim.hidden=true;
-  vipPanel.append(vipStatus,vipClaim,vipList);
+  const vipStatus=document.createElement('p'),vipList=document.createElement('div');
+  vipPanel.append(vipStatus,vipList);
   const library=document.querySelector('#fan-library');if(library)library.before(vipPanel);
-  let vipUser=null,vipVersion=0,vipBusy=false;
-  async function vipRefresh(user){const version=++vipVersion;vipUser=user;vipList.querySelectorAll('audio').forEach(a=>{a.pause();a.removeAttribute('src');a.load();});vipList.replaceChildren();vipClaim.hidden=!user||!vipCode;vipPanel.hidden=!user&&!vipCode;vipStatus.textContent=vipCode?(user?'Claim your single-use VIP pass.':'Sign in or register and confirm your email to claim VIP.'): 'VIP access';if(!user)return;try{const r=await client.rpc('vip_my_songs');if(version!==vipVersion)return;if(r.error)throw Error(r.error.message);if(!vipCode&&!r.data.length){vipPanel.hidden=true;return;}for(const t of r.data){const p=document.createElement('p');p.textContent=t.title+' — '+(t.used?'Used':'One VIP listening session');vipList.append(p);if(!t.used){const b=document.createElement('button');b.type='button';b.className='button';b.textContent='START VIP SESSION';const a=document.createElement('audio');a.controls=false;a.hidden=true;a.preload='none';a.loop=false;const status=document.createElement('p');const play=document.createElement('button');play.type='button';play.className='button';play.textContent='PLAY ONCE';play.hidden=true;let timer,finished=false;const finish=(msg)=>{if(finished)return;finished=true;clearTimeout(timer);a.pause();a.removeAttribute('src');a.load();play.hidden=true;status.textContent=msg;};a.addEventListener('ended',()=>finish('VIP session finished.'));a.addEventListener('error',()=>finish('Playback interrupted. Contact support.'));play.onclick=async()=>{if(finished)return;play.disabled=true;try{await a.play();play.hidden=true;status.textContent='Playing your VIP song…';}catch{if(!finished){play.disabled=false;status.textContent='Tap PLAY ONCE to start audio.';}}};b.onclick=async()=>{if(!confirm('Start your single VIP session? Your grant is consumed when authorized.'))return;b.disabled=true;status.textContent='Preparing session…';try{const r=await client.functions.invoke('vip-playback',{body:{song_id:t.song_id}});if(version!==vipVersion)return;if(r.error||!r.data?.url)throw Error('Playback unavailable');a.src=r.data.url;b.hidden=true;play.hidden=false;timer=setTimeout(()=>finish('VIP session expired.'),600000);status.textContent='Tap PLAY ONCE. Session expires in 10 minutes.';}catch(e){if(version===vipVersion){status.textContent='Unable to start. Your grant may have been consumed; contact support.';b.disabled=false;}}};vipList.append(b,play,a,status);}}}catch(e){if(version===vipVersion)vipStatus.textContent='VIP status unavailable: '+e.message;}}
-  vipClaim.onclick=async()=>{if(vipBusy||!vipUser||!vipCode)return;vipBusy=true;vipClaim.disabled=true;const user=vipUser;try{let device=localStorage.getItem('hdmi-vip-browser');if(!device){device=crypto.randomUUID();localStorage.setItem('hdmi-vip-browser',device);}const r=await client.rpc('vip_redeem_bound_pass',{pass_code:vipCode,browser_id:device});if(r.error)throw Error(r.error.message);if(vipUser?.id!==user.id)return;await vipRefresh(user);vipClaim.hidden=true;vipStatus.textContent='VIP redeemed. '+r.data+' new song grants. Select a song to start your VIP session.';const u=new URL(location.href);u.searchParams.delete('vip');history.replaceState(null,'',u);}catch(e){if(vipUser?.id===user.id)vipStatus.textContent='VIP claim failed: '+e.message;}finally{vipBusy=false;vipClaim.disabled=false;}};
-  // Free song selection uses the server-enforced one-claim RPC.
-  let freeUser=null, freeBusy=false, freeClaimed=false, freeVersion=0;
-  function updateFreeButtons(){
-    document.querySelectorAll('[data-free-song]').forEach(b=>{
-      b.disabled=freeBusy||freeClaimed||recovering;
-      b.textContent=freeClaimed?'FREE SONG ALREADY CLAIMED':freeUser?'CLAIM YOUR FREE SONG':'SIGN IN TO CLAIM FREE SONG';
-    });
-  }
-  function refreshFreeClaim(user){
-    freeUser=user;freeClaimed=false;const version=++freeVersion;updateFreeButtons();
-    if(!user)return;
-    setTimeout(async()=>{
-      try {
-        const {data,error}=await client.from('free_song_claims').select('song_id').eq('user_id',user.id).maybeSingle();
-        if(version!==freeVersion)return;
-        if(!error){freeClaimed=Boolean(data);updateFreeButtons();}
-      } catch {}
-    },0);
-  }
-  document.addEventListener('hdmi-catalog-rendered',updateFreeButtons);
-  document.addEventListener('click',async event=>{
-    const b=event.target.closest('[data-free-song]');
-    if(!b||freeBusy||freeClaimed||recovering)return;
-    if(!freeUser){location.hash='account';return;}
-    if(!confirm('Choose '+b.dataset.songTitle+' as your one free song? This selection is final.'))return;
-    const user=freeUser;freeBusy=true;updateFreeButtons();
-    const status=document.getElementById('free-song-status');
-    if(status)status.textContent='Claiming your song…';
-    try{
-      const {error}=await client.rpc('claim_free_song',{p_song_id:b.dataset.freeSong});
-      if(freeUser?.id!==user.id)return;
-      if(error)throw error;
-      freeClaimed=true;
-      libraryUser=undefined;refreshLibrary(user);
-      if(status)status.textContent='Your free song is ready! Open My Music to listen.';
-      alert('Your free song has been added. Open My Music to listen.');
-    }catch(e){
-      if(freeUser?.id===user.id){
-        const msg=e.message||'Unable to claim. Please try again.';
-        if(/already claimed/i.test(msg))freeClaimed=true;
-        if(status)status.textContent=msg;
-        alert(msg);
-      }
-    }finally{freeBusy=false;updateFreeButtons();}
-  });
-
+  let vipVersion=0;
+  async function vipRefresh(user){const version=++vipVersion;vipList.querySelectorAll('audio').forEach(a=>{a.pause();a.removeAttribute('src');a.load();});vipList.replaceChildren();vipPanel.hidden=!user;vipStatus.textContent='VIP access';if(!user)return;try{const r=await client.rpc('vip_my_songs');if(version!==vipVersion)return;if(r.error)throw Error(r.error.message);if(!r.data.length){vipPanel.hidden=true;return;}const covers=await lookupArtwork(r.data);if(version!==vipVersion)return;for(const t of r.data){const p=document.createElement('p');p.textContent=t.title+' — '+(t.used?'Used':'One VIP listening session');vipList.append(p);if(!t.used){appendArtwork(vipList,t,covers);const b=document.createElement('button');b.type='button';b.className='button';b.textContent='START VIP SESSION';const a=document.createElement('audio');a.controls=false;a.hidden=true;a.preload='none';a.loop=false;const status=document.createElement('p');const play=document.createElement('button');play.type='button';play.className='button';play.textContent='PLAY ONCE';play.hidden=true;let timer,finished=false;const finish=(msg)=>{if(finished)return;finished=true;clearTimeout(timer);a.pause();a.removeAttribute('src');a.load();play.hidden=true;status.textContent=msg;};a.addEventListener('ended',()=>finish('VIP session finished.'));a.addEventListener('error',()=>finish('Playback interrupted. Contact support.'));play.onclick=async()=>{if(finished)return;play.disabled=true;try{await a.play();play.hidden=true;status.textContent='Playing your VIP song…';}catch{if(!finished){play.disabled=false;status.textContent='Tap PLAY ONCE to start audio.';}}};b.onclick=async()=>{if(!confirm('Start your single VIP session? Your grant is consumed when authorized.'))return;b.disabled=true;status.textContent='Preparing session…';try{const r=await client.functions.invoke('vip-playback',{body:{song_id:t.song_id}});if(version!==vipVersion)return;if(r.error||!r.data?.url)throw Error('Playback unavailable');a.src=r.data.url;b.hidden=true;play.hidden=false;timer=setTimeout(()=>finish('VIP session expired.'),600000);status.textContent='Tap PLAY ONCE. Session expires in 10 minutes.';}catch(e){if(version===vipVersion){status.textContent='Unable to start. Your grant may have been consumed; contact support.';b.disabled=false;}}};vipList.append(b,play,a,status);}}}catch(e){if(version===vipVersion)vipStatus.textContent='VIP status unavailable: '+e.message;}}
   const showSession = (user) => {
-    refreshFreeClaim(recovering?null:user);
     if (recovering) { forms.hidden=true; sessionPanel.hidden=true; resetForm.hidden=false; resetForm.style.display=''; return; }
     resetForm.hidden=true; resetForm.style.display='none';
     refreshLibrary(user);
