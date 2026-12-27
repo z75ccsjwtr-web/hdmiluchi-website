@@ -275,6 +275,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     vipPanel.hidden=!user;
     vipStatus.textContent='VIP access';
     if(!user)return;
+    if(!sessionStorage.getItem('hdmiluchi-vip-browser'))return;
     try{
       const r=await client.rpc('vip_my_songs');
       if(version!==vipVersion)return;
@@ -310,7 +311,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
           b.disabled=true;
           status.textContent='Preparing playback…';
           try{
-            const r=await client.functions.invoke('vip-playback',{body:{song_id:t.song_id}});
+            const browserToken=sessionStorage.getItem('hdmiluchi-vip-browser');if(!browserToken)throw Error('Claim session expired.');const r=await client.functions.invoke('vip-playback',{body:{song_id:t.song_id,browser_id:browserToken}});
             if(version!==vipVersion)return;
             if(r.error||!r.data?.url)throw Error('Playback unavailable');
             a.src=r.data.url;
