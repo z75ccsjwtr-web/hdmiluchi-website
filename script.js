@@ -253,7 +253,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     const master=!!masterCode, count=master?1:3;
     const msg=document.createElement('p');vipChoose.append(msg);
     if(!user){msg.textContent='Sign in to redeem your VIP pass.';return;}
-    msg.textContent=master?'Choose one song for one listening session.':'Choose three songs. Each is available for one listening session only.';
+    msg.textContent=master?'Choose one song. You receive two full plays, then this access disappears.':'Choose three songs. Each is available for one listening session only.';
     const r=await client.from('songs').select('id,title').eq('is_published',true).order('display_order');
     if(v!==vipChoiceVersion)return;
     if(r.error){msg.textContent='Song selection unavailable.';return;}
@@ -263,7 +263,72 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     form.onsubmit=async e=>{e.preventDefault();const ids=[...form.querySelectorAll('input:checked')].map(c=>c.value);if(ids.length!==count){msg.textContent='Select exactly '+count+' song(s).';return;}if(!confirm('Confirm your '+count+' song(s)? Each can be played once. No swaps.'))return;submit.disabled=true;try{let browser=localStorage.getItem('hdmiluchi-vip-browser');if(!browser){browser=crypto.randomUUID();localStorage.setItem('hdmiluchi-vip-browser',browser);}const result=master?await client.rpc('vip_redeem_master',{pass_code:masterCode,device_code:browser,selected_song:ids[0]}):await client.rpc('vip_redeem_bound_pass',{pass_code:vipCode,browser_id:browser,selected_songs:ids});if(result.error)throw Error(result.error.message);form.remove();msg.textContent=count+' VIP song(s) unlocked for one session each.';const url=new URL(location.href);url.searchParams.delete('vip');url.searchParams.delete('master');vipCode=null;masterCode=null;history.replaceState(null,'',url);await vipRefresh(user);}catch(e){msg.textContent=e.message;submit.disabled=false;}};
   }
   let vipVersion=0;
-  async function vipRefresh(user){const version=++vipVersion;vipList.querySelectorAll('audio').forEach(a=>{a.pause();a.removeAttribute('src');a.load();});vipList.replaceChildren();vipPanel.hidden=!user;vipStatus.textContent='VIP access';if(!user)return;try{const r=await client.rpc('vip_my_songs');if(version!==vipVersion)return;if(r.error)throw Error(r.error.message);if(!r.data.length){vipPanel.hidden=true;return;}const covers=await lookupArtwork(r.data);if(version!==vipVersion)return;for(const t of r.data.filter(t=>!t.used)){const item=document.createElement('div');vipList.append(item);const p=document.createElement('p');p.textContent=t.title+' — One VIP listening session';item.append(p);if(!t.used){appendArtwork(item,t,covers);const b=document.createElement('button');b.type='button';b.className='button';b.textContent='START VIP SESSION';const a=document.createElement('audio');a.controls=false;a.hidden=true;a.preload='none';a.loop=false;const status=document.createElement('p');const play=document.createElement('button');play.type='button';play.className='button';play.textContent='PLAY ONCE';play.hidden=true;let timer,finished=false;const finish=(msg)=>{if(finished)return;finished=true;clearTimeout(timer);a.pause();a.removeAttribute('src');a.load();play.hidden=true;status.textContent=msg;item.remove();};a.addEventListener('ended',()=>finish('VIP session finished.'));a.addEventListener('error',()=>finish('Playback interrupted. Contact support.'));play.onclick=async()=>{if(finished)return;play.disabled=true;try{await a.play();play.hidden=true;status.textContent='Playing your VIP song…';}catch{if(!finished){play.disabled=false;status.textContent='Tap PLAY ONCE to start audio.';}}};b.onclick=async()=>{if(!confirm('Start your single VIP session? Your grant is consumed when authorized.'))return;b.disabled=true;status.textContent='Preparing session…';try{const r=await client.functions.invoke('vip-playback',{body:{song_id:t.song_id}});if(version!==vipVersion)return;if(r.error||!r.data?.url)throw Error('Playback unavailable');a.src=r.data.url;b.hidden=true;play.hidden=false;timer=setTimeout(()=>finish('VIP session expired.'),600000);status.textContent='Tap PLAY ONCE. Session expires in 10 minutes.';}catch(e){if(version===vipVersion){status.textContent='Unable to start. Your grant may have been consumed; contact support.';b.disabled=false;}}};item.append(b,play,a,status);}}}catch(e){if(version===vipVersion)vipStatus.textContent='VIP status unavailable: '+e.message;}}
+  async function vipRefresh(user){
+    const version=++vipVersion;
+    vipList.querySelectorAll('audio').forEach(a=>{a.pause();a.removeAttribute('src');a.load();});
+    vipList.replaceChildren();
+    vipPanel.hidden=!user;
+    vipStatus.textContent='VIP access';
+    if(!user)return;
+    try{
+      const r=await client.rpc('vip_my_songs');
+      if(version!==vipVersion)return;
+      if(r.error)throw Error(r.error.message);
+      if(!r.data.length){vipPanel.hidden=true;return;}
+      const covers=await lookupArtwork(r.data);
+      if(version!==vipVersion)return;
+      for(const t of r.data.filter(t=>!t.used)){
+        const item=document.createElement('div');
+        vipList.append(item);
+        const remainingStart=Number.isSafeInteger(Number(t.plays_remaining))?Number(t.plays_remaining):1;
+        let remaining=remainingStart;
+        const p=document.createElement('p');
+        p.textContent=t.title+' — '+remaining+' full play'+(remaining===1?'':'s')+' remaining';
+        item.append(p);
+        appendArtwork(item,t,covers);
+        const b=document.createElement('button');
+        b.type='button';
+        b.className='button';
+        b.textContent='PLAY TRACK ('+remaining+' LEFT)';
+        const a=document.createElement('audio');
+        a.controls=true;
+        a.hidden=true;
+        a.preload='none';
+        a.style.width='100%';
+        const status=document.createElement('p');
+        const updateLabel=()=>{
+          p.textContent=t.title+' — '+remaining+' full play'+(remaining===1?'':'s')+' remaining';
+          b.textContent='PLAY TRACK ('+remaining+' LEFT)';
+        };
+        b.onclick=async()=>{
+          if(version!==vipVersion||remaining<=0)return;
+          b.disabled=true;
+          status.textContent='Preparing playback…';
+          try{
+            const r=await client.functions.invoke('vip-playback',{body:{song_id:t.song_id}});
+            if(version!==vipVersion)return;
+            if(r.error||!r.data?.url)throw Error('Playback unavailable');
+            a.src=r.data.url;
+            a.hidden=false;
+            const next=Number(r.data.plays_remaining);
+            if(Number.isSafeInteger(next)&&next>=0)remaining=next;
+            updateLabel();
+            status.textContent=remaining===0?'Final play loaded. This access disappears after playback.':'Press play. You have '+remaining+' full play'+(remaining===1?'':'s')+' left after this one.';
+            try{await a.play();}catch{status.textContent='Tap the audio player to start playback.';}
+            if(remaining===0){
+              b.hidden=true;
+              a.addEventListener('ended',()=>item.remove(),{once:true});
+            }
+          }catch(e){
+            if(version===vipVersion)status.textContent='Unable to start playback. Please try again.';
+          }finally{
+            if(version===vipVersion)b.disabled=remaining<=0;
+          }
+        };
+        item.append(b,a,status);
+      }
+    }catch(e){if(version===vipVersion)vipStatus.textContent='VIP status unavailable: '+e.message;}
+  }
   const showSession = (user) => {
     if (recovering) { forms.hidden=true; sessionPanel.hidden=true; resetForm.hidden=false; resetForm.style.display=''; return; }
     resetForm.hidden=true; resetForm.style.display='none';
