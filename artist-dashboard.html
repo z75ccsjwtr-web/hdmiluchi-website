@@ -13,7 +13,7 @@
 <body><header class="topbar"><a class="brand" href="index.html#home">HDmi<span>Luchi</span><b>🎧</b></a><a href="index.html#account" style="color:#8fcfff">BACK TO SITE</a></header>
 <main class="admin-wrap"><p class="eyebrow">PRIVATE MANAGEMENT</p><h1 style="font-size:clamp(45px,8vw,76px)">ARTIST <em>DASHBOARD</em></h1>
 <div class="admin-card"><p id="status" class="admin-status" role="status" aria-live="polite">Checking your sign-in and administrator permission…</p>
-<div id="denied" hidden><p>This page requires your approved HDmiLuchi administrator account. Sign in on the main website first.</p><a class="button" href="index.html#account">ACCOUNT SIGN-IN</a></div>
+<div id="denied" hidden><p id="denied-message">Sign in with your approved HDmiLuchi administrator account.</p><form id="dashboard-login" style="max-width:420px"><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="button" type="submit">SIGN IN TO DASHBOARD</button><p id="dashboard-login-status" role="status"></p></form></div>
 <div id="approved" hidden><h2>ADMINISTRATOR VERIFIED</h2><p>Your administrator status was confirmed by Supabase. Your private control center.</p>
 <div id="security-top"></div><details class="admin-panel"><summary><span>SPECIAL DJ PASS<small>3 songs · one spin each · 10-minute redemption</small></span></summary><div class="panel-content"><h3>SPECIAL DJ PASS — 3 SONGS</h3><p>Three selected songs, one listening session each. Redeem within 10 minutes. Select a fan below to assign the pass, or leave unselected.</p><button class="button" id="nfc-enable" type="button">ENABLE DJ PASSES</button><button class="button" id="nfc-disable" type="button">DISABLE DJ PASSES / CANCEL</button><button class="button" id="nfc-generate" type="button">GENERATE SPECIAL DJ PASS</button><input id="nfc-code" readonly aria-label="Temporary VIP redemption link"><p id="nfc-status" role="status"></p></div></details><details class="admin-panel"><summary><span>VIP FAN MANAGEMENT<small>Select fan · shared-device exception · revoke VIP</small></span></summary><div class="panel-content"><section id="vip-admin" hidden><h3 style="font-size:26px;margin-top:24px">VIP ACCESS</h3><p>Select a fan for an optional assigned pass, shared-device exception or revocation. Leave unselected to invite a new fan.</p><label>Verified fan<select id="vip-fan"></select></label><button class="button" id="vip-refresh" type="button">REFRESH VIP FANS</button><input id="vip-trigger" type="checkbox" hidden disabled><button class="button" id="vip-revoke" type="button">REVOKE VIP</button><p id="vip-status" role="status"></p></section></div></details><details class="admin-panel"><summary><span>MUSIC & RELEASES<small>Catalog · uploads · private listening</small></span></summary><div class="panel-content"><h3 style="font-size:26px;margin-top:24px">SONG CATALOG</h3><div id="catalog" aria-live="polite">Loading catalog…</div>
 <form id="song-editor" class="auth-form" hidden>
@@ -49,6 +49,8 @@
  function fail(msg){status.textContent=msg;denied.hidden=false;approved.hidden=true}
  if(!config?.url||!config?.publishableKey||!window.supabase?.createClient){fail('Account service is unavailable. Return to the site and try again.');return}
  const client=window.supabase.createClient(config.url,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const loginForm=document.getElementById('dashboard-login');
+ loginForm.addEventListener('submit',async e=>{e.preventDefault();const button=loginForm.querySelector('button');const note=document.getElementById('dashboard-login-status');button.disabled=true;note.textContent='Signing in…';try{const r=await client.auth.signInWithPassword({email:loginForm.elements.email.value.trim(),password:loginForm.elements.password.value});if(r.error)throw r.error;location.reload();}catch(err){note.textContent='Sign-in failed: '+(err.message||'Check your email and password.');button.disabled=false;}});
  const editor=document.getElementById('song-editor'), songStatus=document.getElementById('song-status');
  let songs=[];
  function fillEditor(){
@@ -183,8 +185,9 @@
    catalog.replaceChildren(table);
  }
  try{
-   const {data:{user},error:authError}=await client.auth.getUser();
-   if(authError||!user){fail('Please sign in to your administrator account on the main website.');return}
+   const {data:{session},error:authError}=await client.auth.getSession();
+   const user=session?.user;
+   if(authError||!user){fail('Sign in below with your approved administrator account.');return}
    const {data:isAdmin,error:adminError}=await client.rpc('is_admin');
    if(adminError){fail('Administrator verification failed: '+adminError.message);return}
    if(isAdmin!==true){fail('This signed-in account is not authorized as an administrator.');return}
