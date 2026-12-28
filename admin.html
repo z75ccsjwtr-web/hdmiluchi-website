@@ -183,9 +183,10 @@
    catalog.replaceChildren(table);
  }
  try{
-   const {data:{user},error:authError}=await client.auth.getUser();
+   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(Error('Supabase sign-in check timed out. Refresh and try again.')),12000));
+   const {data:{user},error:authError}=await Promise.race([client.auth.getUser(),timeout]);
    if(authError||!user){fail('Please sign in to your administrator account on the main website.');return}
-   const {data:isAdmin,error:adminError}=await client.rpc('is_admin');
+   const {data:isAdmin,error:adminError}=await Promise.race([client.rpc('is_admin'),timeout]);
    if(adminError){fail('Administrator verification failed: '+adminError.message);return}
    if(isAdmin!==true){fail('This signed-in account is not authorized as an administrator.');return}
    status.textContent='Verified administrator session.';approved.hidden=false;denied.hidden=true;
