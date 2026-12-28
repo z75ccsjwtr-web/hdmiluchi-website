@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>HDmiLuchi | Admin</title>
+<link rel="stylesheet" href="styles.css"><style>
+.admin-wrap{max-width:850px;margin:auto;padding:65px 7vw;min-height:75vh}
+.admin-card{padding:25px;background:#0d1623;border:1px solid #315273;margin-top:22px}
+.admin-card h2{font-size:36px}.admin-card p,.admin-card li{line-height:1.7;color:#c1d0df}
+.admin-card button{margin-top:12px}.admin-status{overflow-wrap:anywhere}
+.admin-table{width:100%;border-collapse:collapse;margin-top:15px}
+.admin-table th,.admin-table td{padding:12px 8px;border-bottom:1px solid #315273;text-align:left;font-size:13px}
+[hidden]{display:none!important}
+.admin-wrap{max-width:1050px;padding:38px 4vw}.admin-card{padding:clamp(12px,3vw,26px);border-radius:18px;background:linear-gradient(145deg,#101d30,#080f1b)}.admin-panel{margin:14px 0;border:1px solid #315273;border-radius:13px;background:#0b1523;overflow:hidden}.admin-panel summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;color:#d9edff;font-weight:700;letter-spacing:.04em}.admin-panel summary::-webkit-details-marker{display:none}.admin-panel summary:after{content:'+';font-size:24px;color:#8fcfff}.admin-panel[open]>summary:after{content:'−'}.admin-panel summary small{display:block;font-weight:400;letter-spacing:0;color:#9db2c8;font-size:12px;margin-top:6px}.panel-content{padding:0 16px 18px;min-width:0}.admin-card button{white-space:normal;max-width:100%;min-height:44px}.admin-card input,.admin-card select{max-width:100%;box-sizing:border-box}.admin-card h3{overflow-wrap:anywhere}.admin-card #security-top section{border-radius:12px!important}.admin-card #security-top button{margin:5px 4px 5px 0}.admin-card #security-top button[data-emergency]{border:1px solid #f87171;color:#fecaca}.admin-card #security-top button[data-emergency][data-enabled=true]{background:#7f1d1d;color:white}.admin-card .admin-table{min-width:420px}.admin-card #fan-account-list,.admin-card #owner-tracks{max-height:520px;overflow:auto}.admin-card h2{font-size:clamp(20px,5vw,32px)}@media(max-width:500px){.admin-panel summary{padding:14px}.panel-content{padding:0 10px 12px}.admin-card .button{font-size:12px}}.admin-card #security-top section{padding:12px!important;margin:0!important}.admin-card #security-top section>h3{margin:0 0 8px;font-size:20px}.admin-card #security-top section>p{margin:6px 0}.admin-card #security-top section>p>button{width:100%}.admin-card .panel-content input[readonly]{display:block;width:100%;background:#0a1422;color:#d9edff;border:1px solid #315273;border-radius:6px;padding:10px;margin:10px 0}</style></head>
+<body><header class="topbar"><a class="brand" href="index.html#home">HDmi<span>Luchi</span><b>🎧</b></a><a href="index.html#account" style="color:#8fcfff">BACK TO SITE</a></header>
+<main class="admin-wrap"><p class="eyebrow">PRIVATE MANAGEMENT</p><h1 style="font-size:clamp(45px,8vw,76px)">ARTIST <em>DASHBOARD</em></h1>
+<div class="admin-card"><p id="status" class="admin-status" role="status" aria-live="polite">Checking your sign-in and administrator permission…</p>
+<div id="denied" hidden><p>This page requires your approved HDmiLuchi administrator account. Sign in on the main website first.</p><a class="button" href="index.html#account">ACCOUNT SIGN-IN</a></div>
+<div id="approved" hidden><h2>ADMINISTRATOR VERIFIED</h2><p>Your administrator status was confirmed by Supabase. Your private control center.</p>
+<div id="security-top"></div><details class="admin-panel"><summary><span>SPECIAL DJ PASS<small>3 songs · one spin each · 10-minute redemption</small></span></summary><div class="panel-content"><h3>SPECIAL DJ PASS — 3 SONGS</h3><p>Three selected songs, one listening session each. Redeem within 10 minutes. Select a fan below to assign the pass, or leave unselected.</p><button class="button" id="nfc-enable" type="button">ENABLE DJ PASSES</button><button class="button" id="nfc-disable" type="button">DISABLE DJ PASSES / CANCEL</button><button class="button" id="nfc-generate" type="button">GENERATE SPECIAL DJ PASS</button><input id="nfc-code" readonly aria-label="Temporary VIP redemption link"><p id="nfc-status" role="status"></p></div></details><details class="admin-panel"><summary><span>VIP FAN MANAGEMENT<small>Select fan · shared-device exception · revoke VIP</small></span></summary><div class="panel-content"><section id="vip-admin" hidden><h3 style="font-size:26px;margin-top:24px">VIP ACCESS</h3><p>Select a fan for an optional assigned pass, shared-device exception or revocation. Leave unselected to invite a new fan.</p><label>Verified fan<select id="vip-fan"></select></label><button class="button" id="vip-refresh" type="button">REFRESH VIP FANS</button><input id="vip-trigger" type="checkbox" hidden disabled><button class="button" id="vip-revoke" type="button">REVOKE VIP</button><p id="vip-status" role="status"></p></section></div></details><details class="admin-panel"><summary><span>MUSIC & RELEASES<small>Catalog · uploads · private listening</small></span></summary><div class="panel-content"><h3 style="font-size:26px;margin-top:24px">SONG CATALOG</h3><div id="catalog" aria-live="polite">Loading catalog…</div>
+<form id="song-editor" class="auth-form" hidden>
+<label>Release<select name="song"><option value="">New release</option></select></label>
+<label>Title<input name="title" required maxlength="150"></label>
+<label>Price (USD)<input name="price" type="number" min="0.01" max="100000" step="0.01" value="0.50" required></label>
+<label>Display order<input name="order" type="number" min="0" max="100000" step="1" value="0" required></label>
+<label><input name="published" type="checkbox"> Published in database</label>
+<label>Scheduled publish (local time)<input type="datetime-local" name="publish_at"></label><label>Scheduled removal (local time)<input type="datetime-local" name="unpublish_at"></label><p class="tiny">Dates are saved only; automatic scheduling is not yet enabled.</p><label>Cover artwork (JPEG, PNG, WebP)<input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<label>Public preview (MP3, 15–30 seconds)<input name="preview" type="file" accept=".mp3,audio/mpeg"></label>
+<label>Private full track (MP3)<input name="full" type="file" accept=".mp3,audio/mpeg"></label>
+<label><input name="prepared" type="checkbox"> I confirm any selected files are prepared copies, checked for metadata, and the public preview is not a full track.</label>
+<p class="tiny">Artwork and previews are publicly accessible once uploaded, even for drafts. Full tracks go only to private storage. Replacements use new files; old files are retained. The public storefront still uses its original listings.</p>
+<button type="submit" class="button">SAVE RELEASE</button><p id="song-status" role="status"></p></form>
+<p class="tiny">Checkout and permanent song deletion are disabled.</p>
+<div style="margin:18px 0;padding:14px;border:1px solid #315273">
+<h3 style="font-size:20px">VERIFY SAVED RELEASE</h3><p class="tiny">Select an existing release above, then verify its saved artwork, preview, private track and public catalog connection. This does not publish or upload anything.</p>
+<button id="verify-release" class="button" type="button">VERIFY SELECTED RELEASE</button>
+<div id="release-verification" role="status" aria-live="polite"></div></div>
+<button id="refresh" class="button" type="button">REFRESH CATALOG</button><h3 style="font-size:26px;margin-top:24px">PRIVATE OWNER MUSIC</h3><p>Listen to your uploaded full tracks without recording a purchase.</p><button id="owner-refresh" class="button" type="button">REFRESH PRIVATE MUSIC</button><div id="owner-tracks"></div><audio id="owner-player" controls controlslist="nodownload" style="width:100%" hidden></audio><p id="owner-status" role="status"></p></div></details><details class="admin-panel"><summary><span>FAN MANAGEMENT<small>Accounts · complimentary access</small></span></summary><div class="panel-content"><h3 style="font-size:26px;margin-top:24px">FAN ACCOUNT MANAGEMENT</h3><p>Suspend or restore fan accounts. Permanent removal is irreversible and is blocked by the database when purchase records exist. Existing playback links may remain valid until expiration.</p><button id="fan-account-refresh" class="button" type="button">REFRESH FAN ACCOUNTS</button><p id="fan-account-status" role="status"></p><div id="fan-account-list"></div><h3 style="font-size:26px;margin-top:24px">FAN ACCESS MANAGER</h3><p>Grant complimentary access to individual verified fans. Existing paid purchases are unaffected. Revocation prevents new playback links; existing links may last up to 10 minutes.</p><button id="gift-refresh" class="button" type="button">REFRESH FAN ACCESS</button><form id="gift-form" class="auth-form" hidden><label>Verified fan<select name="fan" required></select></label><fieldset style="border:1px solid #315273;padding:12px;min-width:0"><legend>Private full songs — select one or more</legend><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="gift-all" class="button">SELECT ALL SONGS</button><button type="button" id="gift-none" class="button">CLEAR SELECTION</button></div><div id="gift-tracks" style="margin-top:12px"></div><p id="gift-count" class="tiny" aria-live="polite">0 songs selected</p></fieldset><label>Expiration (optional, local time)<input type="datetime-local" name="expiry"></label><p class="tiny">The chosen expiration applies to every selected song, including existing complimentary access being updated. Blank means no expiration. Selecting all includes currently listed private tracks only.</p><button class="button" type="submit">GRANT / UPDATE SELECTED SONGS</button></form><p id="gift-status" role="status"></p><div id="gift-list" style="overflow-x:auto"></div></div></details><details class="admin-panel"><summary><span>STORAGE & STATISTICS<small>Business records · storage · activity</small></span></summary><div class="panel-content"><h3 style="font-size:26px;margin-top:24px">BUSINESS OVERVIEW</h3><button id="business-refresh" class="button" type="button">REFRESH BUSINESS DATA</button><div id="storage-meters"></div><div id="business-data" style="overflow-x:auto"></div><div id="customer-data" style="overflow-x:auto"></div><div id="activity-data" style="overflow-x:auto"></div></div></details><details class="admin-panel"><summary><span>WEBSITE DISPLAY<small>Subscriber counter · announcements</small></span></summary><div class="panel-content"><h3 style="font-size:26px;margin-top:24px">WEBSITE DISPLAY</h3>
+<form id="display-settings" class="auth-form" hidden>
+<label for="display-mode">Subscriber display</label><select id="display-mode" name="mode"><option value="live">Live count</option><option value="goal">Fan goal</option><option value="custom">Public announcement</option><option value="hidden">Hidden</option></select>
+<label>Fan goal<input name="goal" type="number" min="1" max="9007199254740991" required></label>
+<label>Public announcement<input name="announcement" maxlength="120"></label>
+<label><input type="checkbox" name="online"> Show online count (pending storefront connection)</label><label><input type="checkbox" name="maintenance"> Maintenance mode (pending checkout connection)</label><button class="button" type="submit">SAVE DISPLAY SETTINGS</button></form><p id="display-status" role="status"></p>
+</div></details></div></div></main>
+<footer>HDmiLuchi🎧 <span>PRIVATE ADMIN ACCESS · SERVER-VERIFIED</span></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
+<script>
+(async function(){
+ const status=document.getElementById('status'),denied=document.getElementById('denied'),approved=document.getElementById('approved'),catalog=document.getElementById('catalog');
+ const config=window.HDMI_SUPABASE_CONFIG;
+ function fail(msg){status.textContent=msg;denied.hidden=false;approved.hidden=true}
+ if(!config?.url||!config?.publishableKey||!window.supabase?.createClient){fail('Account service is unavailable. Return to the site and try again.');return}
+ const client=window.supabase.createClient(config.url,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const editor=document.getElementById('song-editor'), songStatus=document.getElementById('song-status');
+ let songs=[];
+ function fillEditor(){
+   const s=songs.find(x=>x.id===editor.elements.song.value);
+   editor.elements.title.value=s?.title||'';
+   editor.elements.price.value=((s?.price_cents??50)/100).toFixed(2);
+   editor.elements.order.value=s?.display_order??0;
+   editor.elements.published.checked=s?.is_published===true; for(const k of ['publish_at','unpublish_at']){const d=s?.[k]?new Date(s[k]):null;editor.elements[k].value=d?new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16):'';}
+   for(const name of ['cover','preview','full']) editor.elements[name].value='';
+   editor.elements.prepared.checked=false;
+ }
+ editor.elements.song.addEventListener('change',fillEditor);
+ const verification=document.getElementById('release-verification'), verifyButton=document.getElementById('verify-release');
+ let verifyVersion=0;
+ function clearVerification(){verifyVersion++;verification.querySelectorAll('audio').forEach(a=>{a.pause();a.removeAttribute('src');a.load()});verification.replaceChildren();verifyButton.disabled=false;}
+ editor.elements.song.addEventListener('change',clearVerification);
+ function mediaURL(raw,bucket){
+   if(!raw)return null;
+   try{const u=new URL(raw,location.href),project=new URL(config.url);
+     if(u.origin===location.origin&&u.pathname.startsWith('/assets/'))return u.href;
+     if(u.origin===project.origin&&u.pathname.startsWith('/storage/v1/object/public/'+bucket+'/'))return u.href;
+   }catch{}return null;
+ }
+ verifyButton.addEventListener('click',async()=>{
+   clearVerification();
+   const id=editor.elements.song.value, version=verifyVersion;
+   if(!id){verification.textContent='Choose an existing saved release first.';return}
+   verifyButton.disabled=true;
+   const line=(value)=>{const p=document.createElement('p');p.textContent=value;verification.append(p);return p};
+   line('Checking saved release…');
+   try{
+     const saved=await client.from('songs').select('id,title,is_published,cover_image_path,preview_audio_path').eq('id',id).single();
+     if(version!==verifyVersion)return;
+     if(saved.error||!saved.data)throw Error(saved.error?.message||'Release not found');
+     const s=saved.data;verification.replaceChildren();
+     line(s.title+' — '+(s.is_published?'Published in database':'Draft / unpublished'));
+     const cover=mediaURL(s.cover_image_path,'cover-artwork'), preview=mediaURL(s.preview_audio_path,'song-previews');
+     if(cover){const p=line('Artwork: loading…');const img=document.createElement('img');img.alt=s.title+' cover artwork';img.style.cssText='display:block;width:100%;max-width:280px;height:auto;margin:10px 0';img.onload=()=>p.textContent='Artwork: loaded successfully';img.onerror=()=>p.textContent='Artwork: could not load';verification.append(img);img.src=cover;}
+     else line('Artwork: missing or unsupported path');
+     if(preview){const p=line('Preview: checking audio…');const a=document.createElement('audio');a.controls=true;a.preload='metadata';a.style.width='100%';a.setAttribute('controlsList','nodownload');a.onloadedmetadata=()=>p.textContent='Preview: '+a.duration.toFixed(1)+' seconds — '+(a.duration>=15&&a.duration<=30.5?'duration OK':'check duration');a.onerror=()=>p.textContent='Preview: could not load';verification.append(a);a.src=preview;}
+     else line('Preview: missing or unsupported path');
+     const owner=await client.rpc('admin_music_library');
+     if(version!==verifyVersion)return;
+     line(owner.error?'Private track check unavailable: '+owner.error.message:(owner.data||[]).some(t=>t.song_id===id)?'Private full track: registered. Test playback in PRIVATE OWNER MUSIC.':'Private full track: not registered');
+     const url=new URL('/rest/v1/songs',config.url);url.searchParams.set('select','id,title');url.searchParams.set('is_published','eq.true');url.searchParams.set('limit','1000');
+     const headers={apikey:config.publishableKey};if(config.publishableKey.startsWith('eyJ'))headers.Authorization='Bearer '+config.publishableKey;
+     const response=await fetch(url,{headers,credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});
+     if(version!==verifyVersion)return;
+     if(!response.ok){
+       let detail=null;try{detail=await response.json()}catch{}
+       if(version!==verifyVersion)return;
+       line('Public catalog connection: HTTP '+response.status+' — needs review.');
+       if(detail&&typeof detail==='object'){
+         const code=typeof detail.code==='string'?detail.code:'';
+         const message=typeof detail.message==='string'?detail.message:'';
+         if(code||message)line('Database diagnostic: '+[code,message].filter(Boolean).join(' — ').slice(0,400));
+       }
+       return;
+     }
+     const rows=await response.json();if(!Array.isArray(rows))throw Error('Unexpected public catalog response');
+     line('Public catalog connection: OK — '+rows.length+' published releases visible when signed out.');
+     line(rows.some(t=>t.id===id)?'Selected release is publicly readable in the catalog.':s.is_published?'Selected release is marked published but not publicly readable.':'Selected draft is not exposed through the public catalog.');
+   }catch(err){if(version===verifyVersion)line('Verification could not finish: '+err.message)}
+   finally{if(version===verifyVersion)verifyButton.disabled=false}
+ });
+
+ async function upload(bucket,file,ext){
+   const path=crypto.randomUUID()+'.'+ext;
+   const {error}=await client.storage.from(bucket).upload(path,file,{upsert:false,contentType:bucket==='cover-artwork'?file.type:'audio/mpeg'});
+   if(error) throw Error(error.message);
+   return path;
+ }
+ async function checkPreview(file){
+   const url=URL.createObjectURL(file), audio=document.createElement('audio');
+   try{
+     const duration=await new Promise((resolve,reject)=>{
+       const timer=setTimeout(()=>reject(Error('Preview could not be checked.')),10000);
+       audio.onloadedmetadata=()=>{clearTimeout(timer);resolve(audio.duration)};
+       audio.onerror=()=>{clearTimeout(timer);reject(Error('Preview could not be read.'))};
+       audio.preload='metadata';audio.src=url;
+     });
+     if(!Number.isFinite(duration)||duration<15||duration>30.5)throw Error('Preview must be 15–30 seconds.');
+   }finally{audio.removeAttribute('src');audio.load();URL.revokeObjectURL(url)}
+ }
+ editor.addEventListener('submit',async event=>{
+   event.preventDefault();
+   const e=editor.elements, existing=songs.find(s=>s.id===e.song.value);
+   const cover=e.cover.files[0],preview=e.preview.files[0],full=e.full.files[0];
+   const title=e.title.value.trim(),price=Math.round(Number(e.price.value)*100),order=Number(e.order.value),published=e.published.checked;
+   const ext=cover?({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[cover.type]):null;
+   if(!title||!Number.isSafeInteger(price)||price<1||price>10000000||!Number.isInteger(order)||order<0||order>100000){songStatus.textContent='Check title, price and order.';return}
+   if((cover||preview||full)&&!e.prepared.checked){songStatus.textContent='Confirm prepared copies first.';return}
+   if((cover&&(!ext||cover.size>10485760))||(preview&&(!/\.mp3$/i.test(preview.name)||preview.size>10485760))||(full&&(!/\.mp3$/i.test(full.name)||full.size>26214400))){songStatus.textContent='Check file formats and size limits.';return}
+   if(preview&&full&&preview.name===full.name&&preview.size===full.size){songStatus.textContent='Preview and full track must be separate files.';return}
+   const button=editor.querySelector('button');button.disabled=true;document.getElementById('refresh').disabled=true;
+   const id=existing?.id||crypto.randomUUID();
+   try{
+     const auth=await client.rpc('is_admin');if(auth.error||auth.data!==true)throw Error('Administrator authorization required.');
+     if(preview)await checkPreview(preview);
+     songStatus.textContent='Saving release…';
+     const fields={title,price_cents:price,display_order:order,is_published:published,publish_at:e.publish_at.value?new Date(e.publish_at.value).toISOString():null,unpublish_at:e.unpublish_at.value?new Date(e.unpublish_at.value).toISOString():null};
+     if(cover){const path=await upload('cover-artwork',cover,ext);fields.cover_image_path=client.storage.from('cover-artwork').getPublicUrl(path).data.publicUrl}
+     if(preview){const path=await upload('song-previews',preview,'mp3');fields.preview_audio_path=client.storage.from('song-previews').getPublicUrl(path).data.publicUrl}
+     const result=existing?await client.from('songs').update(fields).eq('id',id).select('id').single():await client.from('songs').insert({...fields,id}).select('id').single();
+     if(result.error||result.data?.id!==id)throw Error(result.error?.message||'Catalog save failed.');
+     if(full){
+       const path=await upload('purchased-music',full,'mp3');
+       const old=await client.from('song_private_files').select('song_id').eq('song_id',id).maybeSingle();
+       if(old.error)throw Error(old.error.message);
+       const mapping=old.data?await client.from('song_private_files').update({audio_path:path}).eq('song_id',id).select('song_id').single():await client.from('song_private_files').insert({song_id:id,audio_path:path}).select('song_id').single();
+       if(mapping.error||mapping.data?.song_id!==id)throw Error(mapping.error?.message||'Private mapping failed.');
+     }
+     await loadCatalog();editor.elements.song.value=id;fillEditor();songStatus.textContent='Release saved in database.';
+   }catch(err){songStatus.textContent='Save incomplete: '+err.message+' Some files or catalog changes may already be saved. Refresh catalog before retrying.'}
+   finally{button.disabled=false;document.getElementById('refresh').disabled=false}
+ });
+ async function loadCatalog(){
+   catalog.textContent='Loading catalog…';
+   const {data,error}=await client.from('songs').select('*').order('display_order').order('created_at').limit(1000);
+   if(error){catalog.textContent='Catalog could not load: '+error.message;return}
+   songs=data||[];
+   const selected=editor.elements.song.value;
+   editor.elements.song.replaceChildren(new Option('New release',''));
+   for(const song of songs) editor.elements.song.add(new Option(song.title,song.id));
+   if(songs.some(s=>s.id===selected)) editor.elements.song.value=selected;
+   fillEditor();
+   editor.hidden=false;
+   if(!data?.length){catalog.textContent='No songs are visible to this account yet.';return}
+   const table=document.createElement('table');table.className='admin-table';
+   const head=document.createElement('tr');for(const name of ['Song','Published']){const th=document.createElement('th');th.textContent=name;head.append(th)}table.append(head);
+   for(const song of data){const row=document.createElement('tr');for(const value of [song.title??song.name??'(untitled)',song.is_published===true?'Yes':song.is_published===false?'No':'Unknown']){const td=document.createElement('td');td.textContent=String(value);row.append(td)}table.append(row)}
+   catalog.replaceChildren(table);
+ }
+ try{
+   const {data:{user},error:authError}=await client.auth.getUser();
+   if(authError||!user){fail('Please sign in to your administrator account on the main website.');return}
+   const {data:isAdmin,error:adminError}=await client.rpc('is_admin');
+   if(adminError){fail('Administrator verification failed: '+adminError.message);return}
+   if(isAdmin!==true){fail('This signed-in account is not authorized as an administrator.');return}
+   status.textContent='Verified administrator session.';approved.hidden=false;denied.hidden=true;
+   document.getElementById('refresh').addEventListener('click',loadCatalog);
+   const form=document.getElementById('display-settings'), displayStatus=document.getElementById('display-status');
+   form.addEventListener('submit',async event=>{
+     event.preventDefault();
+     const mode=form.elements.mode.value,goal=Number(form.elements.goal.value),announcement=form.elements.announcement.value.trim();
+     if(!Number.isSafeInteger(goal)||goal<1||(mode==='custom'&&!announcement)){displayStatus.textContent='Enter a valid goal or announcement.';return}
+     const button=form.querySelector('button');button.disabled=true;
+     try{
+       const {data,error}=await client.from('site_settings').update({subscriber_mode:mode,subscriber_goal:goal,custom_message:announcement,show_online_count:form.elements.online.checked,maintenance_mode:form.elements.maintenance.checked}).eq('id',1).select('id').single();
+       displayStatus.textContent=!error&&data?.id===1?'Settings saved.':'Save failed. Check administrator access.';
+     }catch{displayStatus.textContent='Save failed. Try again.'}finally{button.disabled=false}
+   });
+   const settings=await client.from('site_settings').select('subscriber_mode,subscriber_goal,custom_message,show_online_count,maintenance_mode').eq('id',1).single();
+   if(settings.error||!settings.data){displayStatus.textContent='Display settings unavailable.'}else{
+     form.elements.mode.value=settings.data.subscriber_mode;
+     form.elements.goal.value=settings.data.subscriber_goal;
+     form.elements.announcement.value=settings.data.custom_message;
+     form.elements.online.checked=settings.data.show_online_count;form.elements.maintenance.checked=settings.data.maintenance_mode;form.hidden=false;
+   }
+   client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){fail('You have signed out.');editor.reset();songs=[];catalog.replaceChildren()}});
+   await loadCatalog();
+   const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)/100);
+   function table(target,title,headers,rows){const h=document.createElement('h3');h.textContent=title;target.append(h);const t=document.createElement('table');t.className='admin-table';for(const [i,values] of [headers,...rows].entries()){const r=document.createElement('tr');for(const v of values){const cell=document.createElement(i?'td':'th');cell.textContent=String(v??'—');r.append(cell)}t.append(r)}target.append(t);if(!rows.length){const p=document.createElement('p');p.textContent='No records yet.';target.append(p)}}
+   async function refreshBusiness(){
+     const button=document.getElementById('business-refresh');button.disabled=true;
+     const b=document.getElementById('business-data'),c=document.getElementById('customer-data'),a=document.getElementById('activity-data');
+     for(const el of [b,c,a])el.textContent='Loading…';
+     try{
+       const [overview,customers,activity]=await Promise.all([client.rpc('admin_business_overview'),client.rpc('admin_customer_overview'),client.from('admin_activity').select('action,created_at').order('created_at',{ascending:false}).limit(100)]);
+       b.replaceChildren();c.replaceChildren();a.replaceChildren();
+       const meter=document.getElementById('storage-meters');meter.replaceChildren();function drawMeter(name,bytes,note){const box=document.createElement('div');box.style.cssText='margin:18px 0;padding:12px;border:1px solid #315273';const h=document.createElement('strong');h.textContent=name;box.append(h);const p=document.createElement('p');p.textContent=note;box.append(p);if(Number.isFinite(bytes)&&bytes>=0){const max=1000000000,used=bytes/max*100;const labels=document.createElement('div');labels.style.cssText='display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap';for(const [label,color] of [[(bytes/1e6).toFixed(2)+' MB used · '+used.toFixed(2)+'%','#4ade80'],[(Math.max(0,max-bytes)/1e6).toFixed(2)+' MB left · '+Math.max(0,100-used).toFixed(2)+'%','#f87171']]){const span=document.createElement('span');span.style.color=color;span.textContent=label;labels.append(span)}box.append(labels);const bar=document.createElement('div');bar.style.cssText='height:14px;background:#dc2626;border-radius:8px;overflow:hidden;margin-top:8px';const fill=document.createElement('div');fill.style.cssText='height:100%;background:#16a34a;width:'+Math.min(100,used)+'%';bar.append(fill);box.append(bar)}meter.append(box)};drawMeter('GitHub Pages storage',NaN,'Checking repository file sizes…');const githubBox=meter.lastElementChild;fetch('https://api.github.com/repos/z75ccsjwtr-web/hdmiluchi-website/git/trees/main?recursive=1',{credentials:'omit',headers:{Accept:'application/vnd.github+json'}}).then(async response=>{if(!response.ok)throw Error('GitHub API unavailable');const tree=await response.json();if(tree.truncated||!Array.isArray(tree.tree))throw Error('Incomplete file listing');const bytes=tree.tree.filter(x=>x.type==='blob').reduce((sum,x)=>sum+Number(x.size||0),0);if(!githubBox.isConnected)return;drawMeter('GitHub Pages storage',bytes,'Estimated from current main-branch files versus 1 GB published-site limit; not the exact deployed build size.');githubBox.replaceWith(meter.lastElementChild)}).catch(()=>{if(githubBox.isConnected)githubBox.querySelector('p').textContent='1 GB published-site limit. Usage unavailable; refresh to retry.'});drawMeter('Supabase music storage',overview.error?NaN:Number(overview.data.storage_bytes),'Current tracked music buckets versus 1 GB free allowance; other buckets and projects are not included.');if(overview.error)b.textContent='Business data unavailable: '+overview.error.message;else{const d=overview.data;table(b,'Live business statistics',['Metric','Value'],[['Verified fans',d.registered_fans],['Recorded paid revenue (gross USD)',money(d.revenue_cents)],['Songs sold',d.songs_sold],['Pending payments',d.pending_payments],['Releases',d.total_releases],['Published',d.published_releases],['Private tracks',d.private_tracks],['Music storage used (MiB)',(Number(d.storage_bytes)/1048576).toFixed(2)]]);table(b,'Sales by song',['Song','Sales','Gross USD'],(d.sales_by_song||[]).map(x=>[x.title,x.sales,money(x.revenue_cents)]))}
+       if(customers.error)c.textContent='Customer data unavailable: '+customers.error.message;else{table(c,'Recent customers (up to 100)',['Email','Joined','Verified','Purchases'],(customers.data.customers||[]).map(x=>[x.email,new Date(x.created_at).toLocaleString(),x.verified?'Yes':'No',x.purchases]));table(c,'Recent payments (up to 100)',['Song','Amount','Status','Reference','Created','Paid'],(customers.data.payments||[]).map(x=>[x.title,money(x.amount_cents),x.payment_status,x.payment_reference,new Date(x.created_at).toLocaleString(),x.paid_at?new Date(x.paid_at).toLocaleString():'—']))}
+       if(activity.error)a.textContent='Activity unavailable: '+activity.error.message;else table(a,'Recent administrator activity',['Action','Date'],(activity.data||[]).map(x=>[x.action,new Date(x.created_at).toLocaleString()]));
+     }catch{for(const el of [b,c,a])el.textContent='Unable to load business data. Try refreshing.'}finally{button.disabled=false}
+   }
+   document.getElementById('business-refresh').addEventListener('click',refreshBusiness);await refreshBusiness();
+   const ownerTracks=document.getElementById('owner-tracks'),ownerPlayer=document.getElementById('owner-player'),ownerStatus=document.getElementById('owner-status');
+   let ownerVersion=0;
+   function clearOwner(){ownerVersion++;ownerPlayer.pause();ownerPlayer.removeAttribute('src');ownerPlayer.load();ownerPlayer.hidden=true;ownerTracks.replaceChildren();ownerStatus.textContent=''}
+   async function loadOwner(){clearOwner();const version=ownerVersion;ownerStatus.textContent='Loading private tracks…';try{const r=await client.rpc('admin_music_library');if(version!==ownerVersion)return;if(r.error)throw Error(r.error.message);ownerStatus.textContent=r.data.length?'Select a full track.':'No private tracks uploaded yet.';for(const track of r.data){const button=document.createElement('button');button.type='button';button.className='button';button.textContent='PLAY '+track.title;button.addEventListener('click',async()=>{const request=++ownerVersion;ownerPlayer.pause();ownerPlayer.removeAttribute('src');ownerPlayer.load();ownerPlayer.hidden=true;ownerStatus.textContent='Loading '+track.title;try{const result=await client.storage.from('purchased-music').createSignedUrl(track.audio_path,600);if(request!==ownerVersion)return;if(result.error)throw Error(result.error.message);ownerPlayer.src=result.data.signedUrl;ownerPlayer.hidden=false;ownerStatus.textContent=track.title+' — press play.';await ownerPlayer.play().catch(()=>{});}catch(err){if(request===ownerVersion)ownerStatus.textContent='Playback unavailable: '+err.message}});ownerTracks.append(button)}}catch(err){if(version===ownerVersion)ownerStatus.textContent='Private library unavailable: '+err.message}}
+   document.getElementById('owner-refresh').addEventListener('click',loadOwner);
+   client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')clearOwner()});
+   await loadOwner();
+
+   const gf=document.getElementById('gift-form'),gs=document.getElementById('gift-status'),gl=document.getElementById('gift-list'),gr=document.getElementById('gift-refresh');
+   let giftVersion=0, giftSaving=false;
+   const giftTracks=document.getElementById('gift-tracks'),giftCount=document.getElementById('gift-count'),giftAll=document.getElementById('gift-all'),giftNone=document.getElementById('gift-none');
+   const giftChecks=()=>Array.from(giftTracks.querySelectorAll('input[name="track"]'));
+   const selectedGiftTracks=()=>giftChecks().filter(x=>x.checked);
+   function updateGiftCount(){const n=selectedGiftTracks().length;giftCount.textContent=n+' song'+(n===1?'':'s')+' selected';}
+   giftTracks.addEventListener('change',updateGiftCount);
+   giftAll.addEventListener('click',()=>{if(!giftSaving){giftChecks().forEach(x=>x.checked=true);updateGiftCount();}});
+   giftNone.addEventListener('click',()=>{if(!giftSaving){giftChecks().forEach(x=>x.checked=false);updateGiftCount();}});
+   async function loadGifts(){
+     const version=++giftVersion;gf.hidden=true;gr.disabled=true;gl.replaceChildren();gs.textContent='Loading fan access…';
+     try{
+       const [fans,tracks,access]=await Promise.all([client.rpc('admin_eligible_fans'),client.rpc('admin_music_library'),client.from('fan_access').select('id,user_id,song_id,active,expires_at').order('granted_at',{ascending:false}).limit(1000)]);
+       if(version!==giftVersion)return;
+       for(const r of [fans,tracks,access])if(r.error)throw Error(r.error.message);
+       const fm=new Map(fans.data.map(x=>[x.user_id,x.email])),tm=new Map(tracks.data.map(x=>[x.song_id,x.title]));
+       gf.elements.fan.replaceChildren(new Option('Select fan',''));giftTracks.replaceChildren();
+       for(const [id,label] of fm)gf.elements.fan.add(new Option(label,id));
+       for(const [id,title] of tm){
+         const label=document.createElement('label');label.style.cssText='display:flex;align-items:center;gap:12px;padding:8px 0;min-height:44px;letter-spacing:normal;text-transform:none;overflow-wrap:anywhere';
+         const input=document.createElement('input');input.type='checkbox';input.name='track';input.value=id;input.style.cssText='width:22px;height:22px;min-width:22px;margin:0;flex:none;accent-color:#2787ff';
+         const text=document.createElement('span');text.textContent=title;label.append(input,text);giftTracks.append(label);
+       }
+       updateGiftCount();
+       gf.hidden=!fm.size||!tm.size;
+       gs.textContent=gf.hidden?'A verified fan and a private track are required.':'Choose a fan and one or more songs. Leave expiration blank for indefinite access.';
+       for(const a of access.data){
+         const p=document.createElement('div');p.style.cssText='padding:12px 0;border-bottom:1px solid #315273';
+         const label=document.createElement('p');label.textContent=(fm.get(a.user_id)||a.user_id)+' — '+(tm.get(a.song_id)||a.song_id)+' — '+(!a.active?'Revoked':a.expires_at&&new Date(a.expires_at)<=new Date()?'Expired':'Active')+(a.expires_at?' · '+new Date(a.expires_at).toLocaleString():'');p.append(label);
+         if(a.active){const b=document.createElement('button');b.type='button';b.className='button';b.textContent='REVOKE ACCESS';b.addEventListener('click',async()=>{if(!confirm('Revoke this complimentary access?'))return;b.disabled=true;try{const r=await client.from('fan_access').update({active:false}).eq('id',a.id).select('id').single();if(r.error||r.data?.id!==a.id)throw Error(r.error?.message||'Revoke failed');await loadGifts();gs.textContent='Complimentary access revoked.'}catch(e){gs.textContent=e.message;b.disabled=false}});p.append(b)}gl.append(p);
+       }
+       if(!access.data.length)gl.textContent='No complimentary access records yet.';
+     }catch(e){if(version===giftVersion)gs.textContent='Fan access unavailable: '+e.message}finally{if(version===giftVersion)gr.disabled=false}
+   }
+   gf.addEventListener('submit',async e=>{
+     e.preventDefault();if(giftSaving)return;
+     const fan=gf.elements.fan.value,chosen=selectedGiftTracks(),raw=gf.elements.expiry.value,expiry=raw?new Date(raw):null;
+     if(!fan||!chosen.length||(expiry&&(!Number.isFinite(expiry.getTime())||expiry<=new Date()))){gs.textContent='Select a fan, at least one song and a future expiration if desired.';return}
+     const tracks=[...new Set(chosen.map(x=>x.value))],fanLabel=gf.elements.fan.selectedOptions[0].textContent;
+     if(!confirm('Grant or update '+tracks.length+' song(s) for '+fanLabel+'?\n'+chosen.map(x=>x.parentElement.textContent).join(', ')+'\nExpiration: '+(expiry?expiry.toLocaleString():'No expiration')+'\nExisting complimentary access for selected songs will be updated.'))return;
+     const controls=Array.from(gf.elements),version=giftVersion;
+     giftSaving=true;controls.forEach(x=>x.disabled=true);gr.disabled=true;
+     try{
+       const now=new Date().toISOString(),expires=expiry?expiry.toISOString():null;
+       const rows=tracks.map(song_id=>({user_id:fan,song_id,active:true,expires_at:expires,granted_at:now}));
+       const r=await client.from('fan_access').upsert(rows,{onConflict:'user_id,song_id'});
+       if(version!==giftVersion)return;
+       if(r.error)throw Error(r.error.message);
+       gf.reset();updateGiftCount();await loadGifts();
+       if(!gf.hidden)gs.textContent='Complimentary access saved for '+tracks.length+' song(s). Fan can refresh My Music.';
+     }catch(e){if(version===giftVersion)gs.textContent='Grant could not be confirmed: '+e.message+'. Refresh fan access before retrying.'}
+     finally{giftSaving=false;controls.forEach(x=>x.disabled=false);gr.disabled=false;}
+   });
+   gr.addEventListener('click',loadGifts);
+   client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){giftVersion++;gf.reset();gf.hidden=true;gf.elements.fan.replaceChildren();giftTracks.replaceChildren();updateGiftCount();gl.replaceChildren();gs.textContent=''}});
+   await loadGifts();
+   const vp=document.getElementById('vip-admin'),vf=document.getElementById('vip-fan'),vt=document.getElementById('vip-trigger'),vr=document.getElementById('vip-revoke'),vs=document.getElementById('vip-status'),vrefresh=document.getElementById('vip-refresh');
+   let vclosed=false,vbusy=false;
+   function vlock(b){vbusy=b;[vf,vt,vr,vrefresh].forEach(x=>x.disabled=b||vclosed);}
+   async function vload(){if(vclosed||vbusy)return;vlock(true);try{const r=await client.rpc('admin_eligible_fans');if(r.error)throw Error(r.error.message);if(vclosed)return;vf.replaceChildren(new Option('Select fan',''));for(const f of r.data||[])vf.add(new Option(f.email||f.user_id,f.user_id));vs.textContent='Select a verified fan.';}catch(e){vs.textContent=e.message;}finally{vlock(false);}}
+   async function vaction(revoke){if(vclosed||vbusy)return;const id=vf.value;if(!id){vt.checked=false;vs.textContent='Select a fan first.';return;}if(!confirm((revoke?'Revoke VIP for ':'Grant VIP for ')+vf.selectedOptions[0].text+'?')){vt.checked=false;return;}vlock(true);try{const r=await client.rpc(revoke?'vip_revoke_fan':'vip_grant_fan',{target_user:id});if(r.error)throw Error(r.error.message);if(!vclosed)vs.textContent=revoke?'VIP revoked.':r.data+' new VIP song grants saved. Playback integration pending.';}catch(e){if(!vclosed)vs.textContent='VIP request not confirmed: '+e.message;}finally{vt.checked=false;vlock(false);}}
+   vt.addEventListener('change',()=>{if(vt.checked)vaction(false);});vr.addEventListener('click',()=>vaction(true));vrefresh.addEventListener('click',vload);
+   client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){vclosed=true;vp.hidden=true;vf.replaceChildren();vt.checked=false;vs.textContent='';vlock(false);}});
+   const ne=document.getElementById('nfc-enable'),nd=document.getElementById('nfc-disable'),ng=document.getElementById('nfc-generate'),nc=document.getElementById('nfc-code'),ns=document.getElementById('nfc-status');let nbusy=false,ntimer;
+   const ncopy=document.createElement('button');ncopy.type='button';ncopy.className='button';ncopy.textContent='COPY SPECIAL DJ LINK';ncopy.disabled=true;nc.after(ncopy);nc.style.width='100%';const nidentity=document.createElement('p');ncopy.after(nidentity);ncopy.onclick=async()=>{const link=nc.value;if(!link)return;try{await navigator.clipboard.writeText(link);if(nc.value===link)ns.textContent='Current VIP link copied.';}catch{nc.focus();nc.select();nc.setSelectionRange(0,link.length);ns.textContent='Link selected. Use your phone’s Copy menu.';}};
+   function nclear(){clearTimeout(ntimer);nc.value='';ncopy.disabled=true;nidentity.textContent='';}
+   async function nrun(mode){if(nbusy||vclosed)return;nbusy=true;[ne,nd,ng].forEach(x=>x.disabled=true);nclear();try{const r=mode==='generate'?await client.rpc('vip_generate_bound_pass',{target_user:vf.value||null}):await client.rpc('vip_set_nfc',{enabled:mode==='enable'});if(r.error)throw Error(r.error.message);if(vclosed)return;if(mode==='generate'){nc.value=new URL('/?vip='+encodeURIComponent(r.data),location.origin).href;ncopy.disabled=false;nidentity.textContent='New pass ending: '+String(r.data).slice(-12)+' • '+new Date().toLocaleTimeString();ns.textContent='VIP link generated. Redemption expires in 10 minutes.';ntimer=setTimeout(()=>{nclear();ns.textContent='Code display cleared; server determines validity.'},600000);}else{ns.textContent=mode==='enable'?'NFC enabled in database.':'NFC disabled; outstanding passes cancelled.';}}catch(e){if(!vclosed)ns.textContent='Request failed: '+e.message;}finally{nbusy=false;await nload();}}
+   const nstate=document.createElement('p');nstate.setAttribute('role','status');ne.before(nstate);let nknown=null;
+   function npaint(){nstate.textContent=nknown===null?'NFC status unknown':nknown?'🟢 NFC ON':'🔴 NFC OFF';ne.disabled=vclosed||nbusy||nknown===true;nd.disabled=vclosed||nbusy;ng.disabled=vclosed||nbusy||nknown!==true;}
+   async function nload(){if(vclosed||nbusy)return;nbusy=true;npaint();try{const r=await client.rpc('vip_get_nfc_status');if(r.error||typeof r.data!=='boolean')throw Error(r.error?.message||'Status unavailable');if(!vclosed)nknown=r.data;}catch(e){nknown=null;if(!vclosed)ns.textContent='NFC status unavailable: '+e.message;}finally{nbusy=false;npaint();}}
+   npaint();nload();
+   const nover=document.createElement('button');nover.type='button';nover.className='button';nover.textContent='ALLOW SHARED DEVICE FOR SELECTED FAN';vr.after(nover);nover.onclick=async()=>{if(vclosed||!vf.value||!confirm('Allow this verified fan to redeem on a previously used browser? Account limit still applies.'))return;nover.disabled=true;try{const r=await client.rpc('vip_allow_shared_device',{target_user:vf.value});if(r.error)throw Error(r.error.message);ns.textContent='Shared device exception saved for selected fan.';}catch(e){ns.textContent=e.message;}finally{nover.disabled=vclosed;}};
+   ne.onclick=()=>nrun('enable');nd.onclick=()=>nrun('disable');ng.onclick=()=>nrun('generate');client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){nclear();nknown=null;npaint();ns.textContent='';}});
+   const controls=document.createElement('section');controls.style.cssText='border:1px solid #315273;padding:16px;margin:16px 0;overflow-wrap:anywhere';document.getElementById('security-top').append(controls);
+   const ch=document.createElement('h3');ch.textContent='VIP SECURITY';controls.append(ch);const masterPanel=document.createElement('details');masterPanel.className='admin-panel';const masterSummary=document.createElement('summary');masterSummary.textContent='REUSABLE MASTER LINK';masterPanel.append(masterSummary);const masterBody=document.createElement('div');masterBody.className='panel-content';masterPanel.append(masterBody);controls.append(masterPanel);
+   const cs=document.createElement('p');cs.setAttribute('role','status');controls.append(cs);
+   const switches={};let controlBusy=false;
+   for(const [key,label] of [['shared_device_enabled','Shared-device exceptions'],['master_enabled','Reusable master link'],['emergency_stop','EMERGENCY KILL SWITCH']]){
+     const row=document.createElement('p'),b=document.createElement('button');b.type='button';b.className='button';b.disabled=true;b.textContent=label+' — loading';if(key==='emergency_stop')b.dataset.emergency='true';row.append(b);if(key==='emergency_stop')cs.after(row);else if(key==='master_enabled')masterBody.append(row);else controls.insertBefore(row,masterPanel);switches[key]=b;
+     b.onclick=async()=>{if(controlBusy||vclosed)return;const next=b.dataset.enabled!=='true';if(!confirm(label+' '+(next?'ON':'OFF')+'?'))return;controlBusy=true;Object.values(switches).forEach(x=>x.disabled=true);try{const r=await client.rpc('vip_set_control',{control_name:key,enabled:next});if(r.error)throw Error(r.error.message);cs.textContent='Control saved.';}catch(e){cs.textContent=e.message;}finally{controlBusy=false;await loadControls();}};
+   }
+   const generate=document.createElement('button');generate.type='button';generate.className='button';generate.textContent='GENERATE REUSABLE MASTER LINK';generate.disabled=true;masterBody.append(generate);
+   const link=document.createElement('input');link.readOnly=true;link.style.width='100%';link.placeholder='Generated master link';masterBody.append(link);
+   const copy=document.createElement('button');copy.type='button';copy.className='button';copy.textContent='COPY MASTER LINK';masterBody.append(copy);copy.onclick=async()=>{if(!link.value)return;try{await navigator.clipboard.writeText(link.value);cs.textContent='Copied.';}catch{link.select();}};
+   generate.onclick=async()=>{if(vclosed||controlBusy)return;generate.disabled=true;try{const r=await client.rpc('vip_create_master_link');if(r.error)throw Error(r.error.message);link.value=new URL('/?master='+encodeURIComponent(r.data),location.origin).href;cs.textContent='Reusable master link created. Each verified fan can redeem it once per device, choose one song and receive two full plays. Link remains active until revoked or expiration.';}catch(e){cs.textContent=e.message;}finally{await loadControls();}};
+   const historyButton=document.createElement('button');historyButton.type='button';historyButton.className='button';historyButton.textContent='LOAD REDEMPTION HISTORY';controls.append(historyButton);
+   const historyBox=document.createElement('div');const historyPanel=document.createElement('details');historyPanel.className='admin-panel';const historySummary=document.createElement('summary');historySummary.textContent='REDEMPTION HISTORY';historyPanel.append(historySummary);const historyContent=document.createElement('div');historyContent.className='panel-content';historyContent.append(historyButton,historyBox);historyPanel.append(historyContent);document.getElementById('security-top').after(historyPanel);
+   historyButton.onclick=async()=>{historyButton.disabled=true;historyBox.replaceChildren();try{const r=await client.rpc('vip_redemption_history');if(r.error)throw Error(r.error.message);for(const kind of ['regular','master']){const h=document.createElement('h4');h.textContent=kind.toUpperCase()+' — '+(r.data[kind]||[]).length;historyBox.append(h);for(const item of r.data[kind]||[]){const p=document.createElement('p');p.textContent=[item.email||item.account_id,'Code: '+item.code,new Date(item.redeemed_at).toLocaleString(),item.song,item.song?(Number.isSafeInteger(Number(item.plays_remaining))?Number(item.plays_remaining)+' play(s) left':(item.used_at?'Played':'Unused')):null].filter(Boolean).join(' · ');historyBox.append(p);}}}catch(e){cs.textContent=e.message;}finally{historyButton.disabled=false;}};
+   async function loadControls(){try{const r=await client.rpc('vip_control_state');if(r.error||!r.data)throw Error(r.error?.message||'Settings unavailable');for(const [key,b] of Object.entries(switches)){b.dataset.enabled=String(r.data[key]);b.textContent=({'shared_device_enabled':'Shared-device exceptions','master_enabled':'Reusable master link','emergency_stop':'EMERGENCY KILL SWITCH'})[key]+' — '+(r.data[key]?'ON':'OFF');b.disabled=vclosed;}generate.disabled=vclosed||r.data.emergency_stop;nover.disabled=vclosed||!r.data.shared_device_enabled||r.data.emergency_stop;}catch(e){cs.textContent=e.message;Object.values(switches).forEach(b=>b.disabled=true);generate.disabled=true;nover.disabled=true;}}
+   client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){controls.hidden=true;link.value='';historyBox.replaceChildren();}});
+   const masterLog=document.createElement('details');masterLog.className='admin-panel';const masterLogSummary=document.createElement('summary');masterLogSummary.textContent='MASTER LINK LOG';const masterLogBody=document.createElement('div');masterLogBody.className='panel-content';const masterLogStatus=document.createElement('p');const masterLogRows=document.createElement('div');const masterLogRefresh=document.createElement('button');masterLogRefresh.type='button';masterLogRefresh.className='button';masterLogRefresh.textContent='REFRESH LINK LOG';masterLogBody.append(masterLogStatus,masterLogRefresh,masterLogRows);masterLog.append(masterLogSummary,masterLogBody);document.getElementById('security-top').after(masterLog);
+   async function loadMasterLog(){masterLogRefresh.disabled=true;masterLogRows.replaceChildren();masterLogStatus.textContent='Loading master links…';try{const r=await client.rpc('vip_master_link_history');if(r.error)throw Error(r.error.message);const rows=r.data||[];masterLogStatus.textContent=rows.length+' link(s)';for(const item of rows){const row=document.createElement('div');row.style.cssText='padding:10px 0;border-bottom:1px solid #315273;overflow-wrap:anywhere';const id=document.createElement('code');id.textContent=String(item.link_id);const p=document.createElement('p');p.textContent=(item.card_code?item.card_code+' · ':'')+(item.status||'unknown').toUpperCase()+' · created '+new Date(item.created_at).toLocaleString()+(item.claimant_email?' · '+item.claimant_email:'')+(item.redeemed_at?' · redeemed '+new Date(item.redeemed_at).toLocaleString():'');row.append(id,p);if(item.status==='active'){const b=document.createElement('button');b.type='button';b.className='button';b.textContent='DISABLE FUTURE CLAIMS';b.onclick=async()=>{if(!confirm('Disable this link for future claims? Existing library access stays active.'))return;b.disabled=true;try{const x=await client.rpc('vip_revoke_master_link',{target_link:item.link_id});if(x.error)throw Error(x.error.message);await loadMasterLog();}catch(e){masterLogStatus.textContent=e.message;b.disabled=false;}};row.append(b);}masterLogRows.append(row);}}catch(e){masterLogStatus.textContent='Link log unavailable: '+e.message;}finally{masterLogRefresh.disabled=false;}}masterLogRefresh.onclick=loadMasterLog;\n   vp.hidden=false;await vload();await loadControls();\n   loadMasterLog();
+
+
+   const fal=document.getElementById('fan-account-list'),fas=document.getElementById('fan-account-status'),far=document.getElementById('fan-account-refresh');
+   let fanVersion=0,fanBusy=false,fanClosed=false;
+   async function loadFanAccounts(){
+     const version=++fanVersion;far.disabled=true;fal.replaceChildren();fas.textContent='Loading fan accounts…';
+     try{
+       const r=await client.rpc('admin_manage_fans');
+       if(version!==fanVersion||fanClosed)return;
+       if(r.error||!Array.isArray(r.data))throw Error(r.error?.message||'Unexpected fan list');
+       fas.textContent=r.data.length+' fan account(s) returned.';
+       for(const fan of r.data){
+         if(!fan.user_id||fan.user_id===user.id)continue;
+         const box=document.createElement('div');box.style.cssText='padding:12px 0;border-bottom:1px solid #315273;overflow-wrap:anywhere';
+         const p=document.createElement('p');p.textContent=(fan.email||fan.user_id)+' — '+(fan.suspended?'Suspended':'Active')+' · '+(fan.verified?'Verified':'Unverified');box.append(p);
+         for(const action of [fan.suspended?'Restore':'Suspend','Remove']){
+           const b=document.createElement('button');b.type='button';b.className='button';b.textContent=action.toUpperCase()+' FAN';b.style.marginRight='8px';if(action==='Remove')b.style.borderColor='#f87171';
+           b.addEventListener('click',async()=>{
+             if(fanBusy||fanClosed||version!==fanVersion)return;
+             const label=fan.email||fan.user_id;
+             if(action==='Remove'){if(prompt('Permanent removal of '+label+'. Type REMOVE to confirm. Purchase records must be preserved.')!=='REMOVE')return;}
+             else if(!confirm(action+' '+label+'?'))return;
+             fanBusy=true;far.disabled=true;for(const x of fal.querySelectorAll('button'))x.disabled=true;
+             try{
+               const auth=await client.rpc('is_admin');if(auth.error||auth.data!==true||fanClosed)throw Error('Administrator authorization required.');
+               const result=action==='Remove'?await client.rpc('admin_remove_fan',{target_user_id:fan.user_id}):await client.rpc('admin_set_fan_suspension',{target_user_id:fan.user_id,suspend_account:action==='Suspend'});
+               if(result.error)throw Error(result.error.message);
+               if(fanClosed)return;
+               await loadFanAccounts();if(!fanClosed){fas.textContent='Request completed. Check the refreshed account list.';await Promise.allSettled([loadGifts(),refreshBusiness()]);}
+             }catch(e){if(!fanClosed)fas.textContent='Action failed: '+e.message;}
+             finally{fanBusy=false;if(!fanClosed){far.disabled=false;for(const x of fal.querySelectorAll('button'))x.disabled=false;}}
+           });box.append(b);
+         }fal.append(box);
+       }
+     }catch(e){if(version===fanVersion&&!fanClosed)fas.textContent='Fan accounts unavailable: '+e.message;}
+     finally{if(version===fanVersion&&!fanClosed)far.disabled=fanBusy;}
+   }
+   far.addEventListener('click',()=>{if(!fanBusy&&!fanClosed)loadFanAccounts()});
+   client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){fanClosed=true;fanVersion++;fal.replaceChildren();fas.textContent='';far.disabled=true;}});
+   await loadFanAccounts();
+
+ }catch(err){fail('Unable to verify administrator access. Please try again.')}
+})();
+</script></body></html>
