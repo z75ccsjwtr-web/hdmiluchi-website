@@ -1,10 +1,10 @@
-# HDmiLuchi🎧 — private fan music website
+# HDmiLuchi🎧 — official artist and music website
 
 A dark, sleek HDmiLuchi fan website for previews, account access, and a private music library.
 
 ## Included
 - Dark black / chrome / electric-blue design
-- Home, releases, My Music, Bitcoin information, contact, and account sections
+- Home, releases, My Music, project information, contact, and account sections
 - Short preview player
 - Fan authentication and private library access
 - Separate administrator area
