@@ -83,12 +83,14 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
     </section>
     </section>
 
-    <section id="store" aria-label="Current project" style="padding:0">
+    <section id="instagram-home-note" class="section" style="padding:16px 7vw"><div style="border:1px solid #2787ff;border-radius:12px;padding:14px 18px;background:linear-gradient(135deg,rgba(39,135,255,.18),rgba(8,15,26,.92));box-shadow:0 0 18px rgba(39,135,255,.22);text-align:center"><strong style="display:block;color:#8fcfff;letter-spacing:.08em">📸 FOLLOW INSTAGRAM FOR FREE MUSIC ACCESS</strong><small style="display:block;margin-top:6px;color:#dceeff">Follow HDmiLuchi on Instagram for free music access and preview updates.</small><button id="instagram-home-note-ok" type="button" class="button" style="margin-top:10px">OK</button></div></section>
+<script>document.getElementById("instagram-home-note-ok").addEventListener("click",()=>document.getElementById("instagram-home-note").style.display="none");</script>
+<section id="store" aria-label="Current project" style="padding:0">
       <div class="section" style="padding-bottom:20px"><p class="eyebrow">HDmiLuchi🎧</p><h2>CURRENT <em>PROJECT</em></h2></div>
       <div id="catalog-status" class="section" role="status" aria-live="polite">Loading current project…</div>
       <div id="catalog-releases"></div>
       <div style="padding:0 7vw 24px"><button id="catalog-retry" type="button" class="button">REFRESH CURRENT PROJECT</button></div>\n      <div id="instagram-free-note" class="section" style="padding-top:0;padding-bottom:18px"><div style="border:1px solid #2787ff;border-radius:12px;padding:14px 18px;background:linear-gradient(135deg,rgba(39,135,255,.18),rgba(8,15,26,.92));box-shadow:0 0 18px rgba(39,135,255,.22);text-align:center"><strong style="display:block;color:#8fcfff;letter-spacing:.08em">📸 FOLLOW INSTAGRAM FOR FREE MUSIC ACCESS</strong><small style="display:block;margin-top:6px;color:#dceeff">Follow HDmiLuchi on Instagram for free music access and preview updates.</small><button id="instagram-free-note-ok" type="button" class="button" style="margin-top:10px">OK</button></div></div>
-      <script>document.getElementById("instagram-free-note-ok").addEventListener("click",()=>document.getElementById("instagram-free-note").remove());</script>
+      <script>document.getElementById("instagram-free-note-ok").addEventListener("click",()=>document.getElementById("instagram-free-note").style.display="none");</script>
       <template id="release-template">
         <section class="section store">
           <div class="section-head"><p class="eyebrow drop-label"></p><h2 class="drop-heading"></h2></div>
