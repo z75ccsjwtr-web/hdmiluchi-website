@@ -49,7 +49,7 @@
  function fail(msg){status.textContent=msg;denied.hidden=false;approved.hidden=true}
  if(!config?.url||!config?.publishableKey||!window.supabase?.createClient){fail('Account service is unavailable. Return to the site and try again.');return}
  const client=window.supabase.createClient(config.url,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- const loginForm=document.getElementById('dashboard-login');loginForm.addEventListener('submit',async e=>{e.preventDefault();const button=loginForm.querySelector('button');const note=document.getElementById('dashboard-login-status');button.disabled=true;note.textContent='Signing in…';try{const r=await client.auth.signInWithPassword({email:loginForm.elements.email.value.trim(),password:loginForm.elements.password.value});if(r.error)throw r.error;location.reload();}catch(err){note.textContent='Sign-in failed: '+(err.message||'Check your email and password.');button.disabled=false;}});
+ const loginForm=document.getElementById('dashboard-login');loginForm.addEventListener('submit',async e=>{e.preventDefault();const button=loginForm.querySelector('button');const note=document.getElementById('dashboard-login-status');button.disabled=true;note.textContent='Signing in…';try{const r=await client.auth.signInWithPassword({email:loginForm.elements.email.value.trim(),password:loginForm.elements.password.value});if(r.error)throw r.error;location.reload();}catch(err){note.textContent='Sign-in failed: '+(err.message||'Check your email and password.');button.disabled=false;}});denied.hidden=false;
  const editor=document.getElementById('song-editor'), songStatus=document.getElementById('song-status');
  let songs=[];
  function fillEditor(){
@@ -184,10 +184,11 @@
    catalog.replaceChildren(table);
  }
  try{
-   const {data:{session},error:authError}=await client.auth.getSession();
+   const checkTimeout=new Promise((_,reject)=>setTimeout(()=>reject(Error('Administrator check timed out. Use the sign-in form below.')),10000));
+   const {data:{session},error:authError}=await Promise.race([client.auth.getSession(),checkTimeout]);
    const user=session?.user;
    if(authError||!user){fail('Sign in below with your approved administrator account.');return}
-   const {data:isAdmin,error:adminError}=await client.rpc('is_admin');
+   const {data:isAdmin,error:adminError}=await Promise.race([client.rpc('is_admin'),checkTimeout]);
    if(adminError){fail('Administrator verification failed: '+adminError.message);return}
    if(isAdmin!==true){fail('This signed-in account is not authorized as an administrator.');return}
    status.textContent='Verified administrator session.';approved.hidden=false;denied.hidden=true;
