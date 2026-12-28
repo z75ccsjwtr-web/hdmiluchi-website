@@ -255,17 +255,36 @@ document.querySelector('#year').textContent = new Date().getFullYear();
   async function showVipChoice(user){
     const v=++vipChoiceVersion;vipChoose.replaceChildren();
     if(!vipCode&&!masterCode)return;
-    const master=!!masterCode, count=master?1:3;
+    const master=!!masterCode;
     const msg=document.createElement('p');vipChoose.append(msg);
     if(!user){msg.textContent='Sign in to redeem your VIP pass.';return;}
-    msg.textContent=master?'Choose one song. You receive two full plays, then this access disappears.':'Choose three songs. Each is available for one listening session only.';
+    if(master){
+      msg.textContent='This one-time master link unlocks your complete published album permanently in your library.';
+      const submit=document.createElement('button');submit.type='button';submit.className='button';submit.textContent='CLAIM FULL ALBUM';vipChoose.append(submit);
+      submit.onclick=async()=>{
+        if(!confirm('Claim all currently published songs to your library? This link can be redeemed only once.'))return;
+        submit.disabled=true;
+        try{
+          let browser=sessionStorage.getItem('hdmiluchi-vip-browser');
+          if(!browser){browser=crypto.randomUUID();sessionStorage.setItem('hdmiluchi-vip-browser',browser);}
+          const result=await client.rpc('vip_redeem_master',{pass_code:masterCode,device_code:browser,selected_song:null});
+          if(result.error)throw Error(result.error.message);
+          msg.textContent=String(result.data)+' published song(s) added permanently to your library.';
+          submit.remove();
+          const url=new URL(location.href);url.searchParams.delete('master');history.replaceState(null,'',url);
+          masterCode=null;await refreshLibrary(user);
+        }catch(e){msg.textContent=e.message;submit.disabled=false;}
+      };
+      return;
+    }
+    msg.textContent='Choose three songs. Each is available for one listening session only.';
     const r=await client.from('songs').select('id,title').eq('is_published',true).order('display_order');
     if(v!==vipChoiceVersion)return;
     if(r.error){msg.textContent='Song selection unavailable.';return;}
     const form=document.createElement('form');vipChoose.append(form);
     for(const t of r.data){const label=document.createElement('label');label.style.display='block';const c=document.createElement('input');c.type='checkbox';c.value=t.id;label.append(c,document.createTextNode(' '+t.title));form.append(label);}
-    const submit=document.createElement('button');submit.type='submit';submit.className='button';submit.textContent=master?'REDEEM ONE SONG':'REDEEM THREE SONGS';form.append(submit);
-    form.onsubmit=async e=>{e.preventDefault();const ids=[...form.querySelectorAll('input:checked')].map(c=>c.value);if(ids.length!==count){msg.textContent='Select exactly '+count+' song(s).';return;}if(!confirm('Confirm your '+count+' song(s)? Each can be played once. No swaps.'))return;submit.disabled=true;try{let browser=sessionStorage.getItem('hdmiluchi-vip-browser');if(!browser){browser=crypto.randomUUID();sessionStorage.setItem('hdmiluchi-vip-browser',browser);}const result=master?await client.rpc('vip_redeem_master',{pass_code:masterCode,device_code:browser,selected_song:ids[0]}):await client.rpc('vip_redeem_bound_pass',{pass_code:vipCode,browser_id:browser,selected_songs:ids});if(result.error)throw Error(result.error.message);form.remove();msg.textContent=master?'One song unlocked for two full plays.':'Three VIP songs unlocked for one listening session each.';const url=new URL(location.href);url.searchParams.delete('vip');url.searchParams.delete('master');vipCode=null;masterCode=null;history.replaceState(null,'',url);await vipRefresh(user);}catch(e){msg.textContent=e.message;submit.disabled=false;}};
+    const submit=document.createElement('button');submit.type='submit';submit.className='button';submit.textContent='REDEEM THREE SONGS';form.append(submit);
+    form.onsubmit=async e=>{e.preventDefault();const ids=[...form.querySelectorAll('input:checked')].map(c=>c.value);if(ids.length!==3){msg.textContent='Select exactly 3 song(s).';return;}if(!confirm('Confirm your 3 song(s)? Each can be played once. No swaps.'))return;submit.disabled=true;try{let browser=sessionStorage.getItem('hdmiluchi-vip-browser');if(!browser){browser=crypto.randomUUID();sessionStorage.setItem('hdmiluchi-vip-browser',browser);}const result=await client.rpc('vip_redeem_bound_pass',{pass_code:vipCode,browser_id:browser,selected_songs:ids});if(result.error)throw Error(result.error.message);form.remove();msg.textContent='Three VIP songs unlocked for one listening session each.';const url=new URL(location.href);url.searchParams.delete('vip');vipCode=null;history.replaceState(null,'',url);await vipRefresh(user);}catch(e){msg.textContent=e.message;submit.disabled=false;}};
   }
   let vipVersion=0;
   async function vipRefresh(user){
