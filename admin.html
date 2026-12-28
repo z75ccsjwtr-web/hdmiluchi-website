@@ -26,7 +26,7 @@
 <label>Public preview (MP3, 15–30 seconds)<input name="preview" type="file" accept=".mp3,audio/mpeg"></label>
 <label>Private full track (MP3)<input name="full" type="file" accept=".mp3,audio/mpeg"></label>
 <label><input name="prepared" type="checkbox"> I confirm any selected files are prepared copies, checked for metadata, and the public preview is not a full track.</label>
-<p class="tiny">Artwork and previews are publicly accessible once uploaded, even for drafts. Full tracks go only to private storage. Replacements use new files; old files are retained. The public storefront still uses its original listings.</p>
+<p class="tiny">Artwork and previews are publicly accessible once uploaded, even for drafts. Full tracks go only to private storage. Replacements use new files; old files are retained. The public music website uses its release listings.</p>
 <button type="submit" class="button">SAVE RELEASE</button><p id="song-status" role="status"></p></form>
 <p class="tiny">Checkout and permanent song deletion are disabled.</p>
 <div style="margin:18px 0;padding:14px;border:1px solid #315273">
@@ -38,7 +38,7 @@
 <label for="display-mode">Subscriber display</label><select id="display-mode" name="mode"><option value="live">Live count</option><option value="goal">Fan goal</option><option value="custom">Public announcement</option><option value="hidden">Hidden</option></select>
 <label>Fan goal<input name="goal" type="number" min="1" max="9007199254740991" required></label>
 <label>Public announcement<input name="announcement" maxlength="120"></label>
-<label><input type="checkbox" name="online"> Show online count (pending storefront connection)</label><label><input type="checkbox" name="maintenance"> Maintenance mode (pending checkout connection)</label><button class="button" type="submit">SAVE DISPLAY SETTINGS</button></form><p id="display-status" role="status"></p>
+<label><input type="checkbox" name="online"> Show online count (pending public website connection)</label><label><input type="checkbox" name="maintenance"> Maintenance mode (pending public website connection)</label><button class="button" type="submit">SAVE DISPLAY SETTINGS</button></form><p id="display-status" role="status"></p>
 </div></details></div></div></main>
 <footer>HDmiLuchi🎧 <span>PRIVATE ADMIN ACCESS · SERVER-VERIFIED</span></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
