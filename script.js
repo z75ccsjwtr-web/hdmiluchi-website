@@ -272,7 +272,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
           msg.textContent=String(result.data)+' published song(s) added permanently to your library.';
           submit.remove();
           const url=new URL(location.href);url.searchParams.delete('master');history.replaceState(null,'',url);
-          masterCode=null;await refreshLibrary(user);
+          masterCode=null;libraryUser=undefined;await refreshLibrary(user);
         }catch(e){msg.textContent=e.message;submit.disabled=false;}
       };
       return;
