@@ -298,20 +298,20 @@ document.querySelector('#year').textContent = new Date().getFullYear();
         location.hash='library';return;
       }
     }
-    msg.textContent=master?'Choose ONE song for two total full plays. Start within 30 minutes; refreshing loses the claim.':'Choose three different songs: first stays in your library; the other two have one full play each. Start limited tracks within 30 minutes; refreshing loses limited access.';
+    msg.textContent=master?'Choose ONE song for two total full plays. Start within 30 minutes; refreshing loses the claim.':'Choose three different songs, one full play each. No songs stay in your library. Start each within 30 minutes; refreshing loses limited access.';
     const r=await client.from('songs').select('id,title').eq('is_published',true).order('display_order');
     if(v!==vipChoiceVersion)return;
     if(r.error){msg.textContent='Song selection unavailable.';return;}
     const form=document.createElement('form');vipChoose.append(form);
     const fields=[];
-    for(const name of master?['Choose your song']:['Permanent library song','One-play song 1','One-play song 2']){
+    for(const name of master?['Choose your song']:['One-play song 1','One-play song 2','One-play song 3']){
       const label=document.createElement('label');label.style.display='block';label.textContent=name;
       const el=document.createElement('select');el.required=true;el.style.width='100%';el.append(new Option('Select a song',''));
       for(const t of r.data)el.append(new Option(t.title,t.id));
       label.append(el);form.append(label);fields.push(el);
     }
     const submit=document.createElement('button');submit.type='submit';submit.className='button';submit.textContent=master?'CLAIM TWO PLAYS':'CLAIM THREE SONGS';form.append(submit);
-    form.onsubmit=async e=>{e.preventDefault();const ids=fields.map(f=>f.value);if(ids.some(x=>!x)||new Set(ids).size!==ids.length){msg.textContent='Select different songs in every field.';return;}if(!confirm(master?'Confirm your one song for two plays? No swaps.':'Confirm your permanent song and two single plays? No swaps.'))return;submit.disabled=true;try{const {browser,device}=claimTokens();const result=master?await redeemTracked('master',masterCode,browser,device,[ids[0]]):await redeemTracked('dj',vipCode,browser,device,ids);if(result.error)throw Error(result.error.message);clearClaimLink();form.remove();msg.textContent=master?'Your selected song is ready for two full plays.':'One permanent song and two single-play songs unlocked.';libraryUser=undefined;await refreshLibrary(user);await vipRefresh(user);}catch(e){msg.textContent=e.message;submit.disabled=false;}};
+    form.onsubmit=async e=>{e.preventDefault();const ids=fields.map(f=>f.value);if(ids.some(x=>!x)||new Set(ids).size!==ids.length){msg.textContent='Select different songs in every field.';return;}if(!confirm(master?'Confirm your one song for two plays? No swaps.':'Confirm your three single-play songs? No swaps.'))return;submit.disabled=true;try{const {browser,device}=claimTokens();const result=master?await redeemTracked('master',masterCode,browser,device,[ids[0]]):await redeemTracked('dj',vipCode,browser,device,ids);if(result.error)throw Error(result.error.message);clearClaimLink();form.remove();msg.textContent=master?'Your selected song is ready for two full plays.':'Three songs unlocked for one full play each. No permanent access.';libraryUser=undefined;await refreshLibrary(user);await vipRefresh(user);}catch(e){msg.textContent=e.message;submit.disabled=false;}};
     location.hash='library';
   }
   let vipVersion=0;
