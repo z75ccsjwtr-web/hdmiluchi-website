@@ -249,9 +249,37 @@ document.querySelector('#year').textContent = new Date().getFullYear();
   const library=document.querySelector('#fan-library');if(library)library.before(vipPanel);
   let vipCode=new URLSearchParams(location.search).get('vip');
   let masterCode=new URLSearchParams(location.search).get('master');
-  const vipChoose=document.createElement('section');
-  vipPanel.before(vipChoose);
+  const vipChoose=document.createElement('div');
+  vipChoose.id='preview-claim-panel';
+  vipChoose.className='section';
+  vipChoose.hidden=true;
+  const catalogStatus=document.getElementById('catalog-status');
+  catalogStatus.before(vipChoose);
   let vipChoiceVersion=0;
+  let claimViewKey=null, previewSelector=null, claimSignInRequested=false;
+  function renderPreviewClaimButtons(){
+    const root=document.getElementById('catalog-releases');
+    if(!root)return;
+    for(const card of root.querySelectorAll('[data-claim-song-id]')){
+      const id=card.dataset.claimSongId, title=card.querySelector('.song-title').textContent;
+      let box=card.querySelector('.preview-claim-actions');
+      if(!previewSelector){box?.remove();continue;}
+      if(!box){box=document.createElement('div');box.className='preview-claim-actions';box.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:12px';card.querySelector('.sample-box').after(box);}
+      box.replaceChildren();
+      const button=document.createElement('button');button.type='button';button.className='button';
+      const selected=previewSelector.selected.has(id);
+      button.textContent=selected?'✓ SELECTED — REMOVE':'SELECT THIS SONG';
+      button.setAttribute('aria-pressed',String(selected));
+      button.style.cssText=selected?'border-color:#8fcfff;background:#193c62;color:#fff':'';
+      button.onclick=()=>{if(previewSelector?.busy)return;previewSelector.toggle(id,title);};
+      box.append(button);
+      if(previewSelector.selected.size===previewSelector.limit){
+        const review=document.createElement('button');review.type='button';review.className='button';review.textContent='REVIEW & ACTIVATE';review.onclick=()=>vipChoose.scrollIntoView({block:'start',behavior:'smooth'});box.append(review);
+      }
+    }
+  }
+  document.addEventListener('hdmi-catalog-rendered',renderPreviewClaimButtons);
+  if((vipCode||masterCode)&&(!location.hash||['#home','#account','#library'].includes(location.hash)))location.hash='store';
   async function redeemTracked(mode,code,browser,device,ids){
     const session=await client.auth.getSession();
     if(session.error||!session.data.session?.access_token)throw Error('Please sign in again.');
@@ -314,43 +342,67 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     form.append(label,submit);return check;
   }
   async function showVipChoice(user){
-    const v=++vipChoiceVersion;vipChoose.replaceChildren();
-    if(!vipCode&&!masterCode)return;
+    const key=[masterCode||'',vipCode||'',user?.id||'signed-out',Boolean(user?.email_confirmed_at)].join(':');
+    if(claimViewKey===key)return;
+    claimViewKey=key;
+    const v=++vipChoiceVersion;previewSelector=null;vipChoose.replaceChildren();renderPreviewClaimButtons();
+    vipChoose.hidden=!vipCode&&!masterCode;
+    if(vipChoose.hidden)return;
     const master=!!masterCode;
     const msg=document.createElement('p');msg.setAttribute('role','status');vipChoose.append(msg);
-    if(!user){msg.textContent='Sign in with a verified fan account. You will review the rules before activating your claim.';location.hash='account';setMessage(msg.textContent);return;}
+    if(!user||!user.email_confirmed_at){
+      msg.textContent='Listen to the free previews below. Sign in with your verified fan account when you are ready to choose and activate your claim. Previewing will not use your claim.';
+      const login=document.createElement('button');login.type='button';login.className='button';login.textContent='SIGN IN TO CLAIM';
+      login.onclick=()=>{claimSignInRequested=true;location.hash='account';setMessage('Sign in with a verified fan account, then return to your music claim.');};
+      vipChoose.append(login);
+      if(!claimSignInRequested)location.hash='store';
+      return;
+    }
+    claimSignInRequested=false;
+    location.hash='store';
+    let kind=master?'master':'dj';
     if(master){
       const result=await client.rpc('vip_master_claim_kind',{pass_code:masterCode});
       if(v!==vipChoiceVersion)return;
-      if(result.error){msg.textContent='Unable to check claim. Please try again.';return;}
-      if(!result.data){clearClaimLink();vipChoose.replaceChildren();return;}
-      if(result.data==='catalog'){
-        msg.textContent='Review your full-catalog claim before activating.';
-        const rules=appendClaimRules(vipChoose,'catalog');
-        const form=document.createElement('form');vipChoose.append(form);
-        const b=document.createElement('button');b.type='submit';b.className='button';b.textContent='ACTIVATE FULL CATALOG';
-        const accepted=requireClaimAcknowledgment(form,b);
-        form.onsubmit=async e=>{e.preventDefault();if(!accepted.checked||b.disabled)return;b.disabled=true;accepted.disabled=true;try{const {browser,device}=claimTokens();const r=await redeemTracked('master',masterCode,browser,device,[]);if(r.error)throw Error(r.error.message);clearClaimLink();rules.remove();form.remove();msg.textContent=r.data+' songs added to your library.';libraryUser=undefined;await refreshLibrary(user);}catch(e){msg.textContent=e.message;accepted.disabled=false;b.disabled=!accepted.checked;}};
-        location.hash='library';return;
-      }
+      if(result.error){msg.textContent='Unable to check claim. Please try again.';claimViewKey=null;return;}
+      if(!result.data){clearClaimLink();vipChoose.replaceChildren();vipChoose.hidden=true;location.hash='home';return;}
+      if(result.data==='catalog')kind='catalog';
     }
-    msg.textContent='Review the rules and choose your songs before activating.';
-    const rules=appendClaimRules(vipChoose,master?'master':'dj');
-    location.hash='library';
-    const r=await client.from('songs').select('id,title').eq('is_published',true).order('display_order');
-    if(v!==vipChoiceVersion)return;
-    if(r.error){msg.textContent='Song selection unavailable.';return;}
+    msg.textContent=kind==='catalog'?'Preview the releases below, then activate the full catalog when ready.':'Listen to any previews below and select directly from the song cards. Your claim starts only when you activate it.';
+    const rules=appendClaimRules(vipChoose,kind);
     const form=document.createElement('form');vipChoose.append(form);
-    const fields=[];
-    for(const name of master?['Choose your song']:['One-play song 1','One-play song 2','One-play song 3']){
-      const label=document.createElement('label');label.style.display='block';label.textContent=name;
-      const el=document.createElement('select');el.required=true;el.style.width='100%';el.append(new Option('Select a song',''));
-      for(const t of r.data)el.append(new Option(t.title,t.id));
-      label.append(el);form.append(label);fields.push(el);
-    }
-    const submit=document.createElement('button');submit.type='submit';submit.className='button';submit.textContent=master?'ACTIVATE TWO PLAYS':'ACTIVATE THREE SINGLE PLAYS';
+    const submit=document.createElement('button');submit.type='submit';submit.className='button';submit.textContent=kind==='catalog'?'ACTIVATE FULL CATALOG':master?'ACTIVATE TWO PLAYS':'ACTIVATE THREE SINGLE PLAYS';
+    const limit=kind==='catalog'?0:master?1:3;
+    const selected=new Map();
+    const summary=document.createElement('p');summary.setAttribute('aria-live','polite');
+    summary.style.cssText='font-weight:700;line-height:1.5;color:#8fcfff;overflow-wrap:anywhere';
+    if(limit)form.append(summary);
     const accepted=requireClaimAcknowledgment(form,submit);
-    form.onsubmit=async e=>{e.preventDefault();if(!accepted.checked||submit.disabled)return;const ids=fields.map(f=>f.value);if(ids.some(x=>!x)||new Set(ids).size!==ids.length){msg.textContent='Select different songs in every field.';return;}submit.disabled=true;accepted.disabled=true;try{const {browser,device}=claimTokens();const result=master?await redeemTracked('master',masterCode,browser,device,[ids[0]]):await redeemTracked('dj',vipCode,browser,device,ids);if(result.error)throw Error(result.error.message);clearClaimLink();rules.remove();form.remove();msg.textContent=master?'Your selected song is ready for two full plays.':'Three songs unlocked for one full play each. No permanent access.';libraryUser=undefined;await refreshLibrary(user);await vipRefresh(user);}catch(e){msg.textContent=e.message;accepted.disabled=false;submit.disabled=!accepted.checked;}};
+    const paint=()=>{if(limit)summary.textContent='Selected '+selected.size+' of '+limit+(selected.size?' — '+[...selected.values()].join(' · '):' — choose from the song previews below');submit.disabled=!accepted.checked||selected.size!==limit||!!previewSelector?.busy;renderPreviewClaimButtons();};
+    accepted.addEventListener('change',paint);
+    if(limit){
+      previewSelector={selected,limit,busy:false,toggle(id,title){
+        if(selected.has(id)){selected.delete(id);msg.textContent='Selection updated. Listen to previews before activating.';}
+        else if(selected.size>=limit){msg.textContent='Remove a selected song before choosing another.';vipChoose.scrollIntoView({block:'start',behavior:'smooth'});}
+        else{selected.set(id,title);msg.textContent=selected.size===limit?'Selection ready. Review the rules and activate when ready.':'Selection updated. Choose '+(limit-selected.size)+' more.';}
+        paint();
+      }};
+    }
+    paint();
+    form.onsubmit=async e=>{
+      e.preventDefault();if(!accepted.checked||submit.disabled||selected.size!==limit)return;
+      if(previewSelector)previewSelector.busy=true;
+      submit.disabled=true;accepted.disabled=true;
+      try{
+        const {browser,device}=claimTokens();
+        const result=await redeemTracked(master?'master':'dj',master?masterCode:vipCode,browser,device,[...selected.keys()]);
+        if(result.error)throw Error(result.error.message);
+        clearClaimLink();previewSelector=null;renderPreviewClaimButtons();rules.remove();form.remove();vipChoose.hidden=true;
+        libraryUser=undefined;location.hash='library';await refreshLibrary(user);await vipRefresh(user);
+      }catch(e){
+        msg.textContent=e.message;accepted.disabled=false;if(previewSelector)previewSelector.busy=false;paint();
+      }
+    };
   }
   let vipVersion=0;
   async function vipRefresh(user){
