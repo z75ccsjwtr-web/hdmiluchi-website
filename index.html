@@ -38,6 +38,15 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
  #banner-home nav a::after{content:attr(aria-label)}
  body.home-room .home-counters{width:100%;padding-bottom:max(10px,env(safe-area-inset-bottom));box-sizing:border-box}
 }
+
+.instagram-promo{box-sizing:border-box;width:100%;padding:10px 16px;border-top:1px solid #2787ff;border-bottom:1px solid #2787ff;background:linear-gradient(135deg,rgba(39,135,255,.18),#080f1a);text-align:center;flex-shrink:0}
+.instagram-follow{display:flex;flex-direction:column;gap:4px;color:#8fcfff;text-decoration:none;font-size:clamp(12px,2.6vw,15px);line-height:1.3}
+.instagram-follow span{color:#fff;text-decoration:underline;font-weight:700}
+.instagram-follow:focus-visible{outline:2px solid #8fcfff;outline-offset:4px}
+.instagram-promo-detail{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;color:#dceeff}
+.instagram-promo-detail[hidden]{display:none!important}
+.instagram-promo-detail .button{font-size:11px;padding:5px 12px;min-height:0}
+#store .instagram-promo{width:calc(100% - 14vw);margin:0 7vw 18px;border:1px solid #2787ff;border-radius:12px}
 </style>
 </head>
 <body>
@@ -81,16 +90,18 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
       <div aria-hidden="true" style="flex:1"></div>
       <div><strong id="online-count" style="display:block;font-size:clamp(16px,3vw,26px);color:#35e580;font-variant-numeric:tabular-nums">(—)</strong><small style="color:#aab4c5">Online now</small></div>
     </section>
+<div id="instagram-home-note" class="instagram-promo"><a class="instagram-follow" href="https://www.instagram.com/_hdmiluchi_/" target="_blank" rel="noopener noreferrer" aria-label="Follow HDmiLuchi on Instagram (opens in a new tab)"><strong>📸 FOLLOW INSTAGRAM FOR FREE MUSIC ACCESS</strong><span>@_hdmiluchi_ ↗</span></a><div class="instagram-promo-detail"><small>Follow for free music access and preview updates.</small><button id="instagram-home-note-ok" type="button" class="button">OK</button></div></div>
+<script>document.getElementById("instagram-home-note-ok").addEventListener("click",()=>document.querySelector("#instagram-home-note .instagram-promo-detail").hidden=true);</script>
     </section>
 
-    <div id="instagram-home-note" class="section" style="padding:16px 7vw"><div style="border:1px solid #2787ff;border-radius:12px;padding:14px 18px;background:linear-gradient(135deg,rgba(39,135,255,.18),rgba(8,15,26,.92));box-shadow:0 0 18px rgba(39,135,255,.22);text-align:center"><strong style="display:block;color:#8fcfff;letter-spacing:.08em">📸 FOLLOW INSTAGRAM FOR FREE MUSIC ACCESS</strong><small style="display:block;margin-top:6px;color:#dceeff">Follow HDmiLuchi on Instagram for free music access and preview updates.</small><button id="instagram-home-note-ok" type="button" class="button" style="margin-top:10px">OK</button></div></div>
-<script>document.getElementById("instagram-home-note-ok").addEventListener("click",()=>document.getElementById("instagram-home-note").style.display="none");</script>
+    
 <section id="store" aria-label="Current project" style="padding:0">
       <div class="section" style="padding-bottom:20px"><p class="eyebrow">HDmiLuchi🎧</p><h2>CURRENT <em>PROJECT</em></h2></div>
+<div id="instagram-free-note" class="instagram-promo"><a class="instagram-follow" href="https://www.instagram.com/_hdmiluchi_/" target="_blank" rel="noopener noreferrer" aria-label="Follow HDmiLuchi on Instagram (opens in a new tab)"><strong>📸 FOLLOW INSTAGRAM FOR FREE MUSIC ACCESS</strong><span>@_hdmiluchi_ ↗</span></a><div class="instagram-promo-detail"><small>Follow for free music access and preview updates.</small><button id="instagram-free-note-ok" type="button" class="button">OK</button></div></div>
+<script>document.getElementById("instagram-free-note-ok").addEventListener("click",()=>document.querySelector("#instagram-free-note .instagram-promo-detail").hidden=true);</script>
       <div id="catalog-status" class="section" role="status" aria-live="polite">Loading current project…</div>
       <div id="catalog-releases"></div>
-      <div style="padding:0 7vw 24px"><button id="catalog-retry" type="button" class="button">REFRESH CURRENT PROJECT</button></div>\n      <div id="instagram-free-note" class="section" style="padding-top:0;padding-bottom:18px"><div style="border:1px solid #2787ff;border-radius:12px;padding:14px 18px;background:linear-gradient(135deg,rgba(39,135,255,.18),rgba(8,15,26,.92));box-shadow:0 0 18px rgba(39,135,255,.22);text-align:center"><strong style="display:block;color:#8fcfff;letter-spacing:.08em">📸 FOLLOW INSTAGRAM FOR FREE MUSIC ACCESS</strong><small style="display:block;margin-top:6px;color:#dceeff">Follow HDmiLuchi on Instagram for free music access and preview updates.</small><button id="instagram-free-note-ok" type="button" class="button" style="margin-top:10px">OK</button></div></div>
-      <script>document.getElementById("instagram-free-note-ok").addEventListener("click",()=>document.getElementById("instagram-free-note").style.display="none");</script>
+      <div style="padding:0 7vw 24px"><button id="catalog-retry" type="button" class="button">REFRESH CURRENT PROJECT</button></div>
       <template id="release-template">
         <section class="section store">
           <div class="section-head"><p class="eyebrow drop-label"></p><h2 class="drop-heading"></h2></div>
