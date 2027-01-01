@@ -252,6 +252,21 @@ document.querySelector('#year').textContent = new Date().getFullYear();
   const vipChoose=document.createElement('section');
   vipPanel.before(vipChoose);
   let vipChoiceVersion=0;
+  async function redeemTracked(mode,code,browser,device,ids){
+    const session=await client.auth.getSession();
+    if(session.error||!session.data.session?.access_token)throw Error('Please sign in again.');
+    const payload={claim_mode:mode,pass_code:code,session_code:browser,device_code:device,selected_songs:ids};
+    const response=await fetch('/api/claim',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.data.session.access_token,'apikey':config.publishableKey},body:JSON.stringify(payload),cache:'no-store'});
+    if(response.headers.get('X-HDM-Claim-Route')==='1'){
+      const result=await response.json();
+      return response.ok?{data:result.data,error:null}:{data:null,error:{message:result.error||'Claim unavailable'}};
+    }
+    // A static-only deployment may not have the new route yet. Preserve redemption.
+    if(response.status===404||response.status===405||(response.ok&&response.headers.get('content-type')?.includes('text/html'))){
+      return mode==='master'?client.rpc('vip_redeem_master',{pass_code:code,device_code:browser,selected_song:ids[0]||null,device_fingerprint:device}):client.rpc('vip_redeem_bound_pass',{pass_code:code,browser_id:browser,selected_songs:ids,device_fingerprint:device});
+    }
+    throw Error('Claim service temporarily unavailable. Check your library before trying again.');
+  }
   function claimTokens(){
     let browser=sessionStorage.getItem('hdmiluchi-vip-browser');
     if(!browser){browser=crypto.randomUUID();sessionStorage.setItem('hdmiluchi-vip-browser',browser);}
@@ -279,7 +294,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
         msg.textContent='Claim the currently published songs you do not already own. Access remains until the artist revokes it.';
         const b=document.createElement('button');b.type='button';b.className='button';b.textContent='CLAIM FULL CATALOG';vipChoose.append(b);
         const pause=document.createElement('button');pause.type='button';pause.className='button';pause.hidden=true;pause.textContent='PAUSE';pause.onclick=()=>{if(a.paused){a.play().catch(()=>{status.textContent='Playback unavailable';});}else a.pause();};a.addEventListener('play',()=>pause.textContent='PAUSE');a.addEventListener('pause',()=>pause.textContent='RESUME');a.addEventListener('ended',()=>{a.removeAttribute('src');a.load();pause.hidden=true;b.disabled=remaining<=0;if(remaining===0)item.remove();});
-        b.onclick=async()=>{if(!confirm('Claim the full published catalog?'))return;b.disabled=true;try{const {browser,device}=claimTokens();const r=await client.rpc('vip_redeem_master',{pass_code:masterCode,device_code:browser,selected_song:null,device_fingerprint:device});if(r.error)throw Error(r.error.message);clearClaimLink();b.remove();msg.textContent=r.data+' songs added to your library.';libraryUser=undefined;await refreshLibrary(user);}catch(e){msg.textContent=e.message;b.disabled=false;}};
+        b.onclick=async()=>{if(!confirm('Claim the full published catalog?'))return;b.disabled=true;try{const {browser,device}=claimTokens();const r=await redeemTracked('master',masterCode,browser,device,[]);if(r.error)throw Error(r.error.message);clearClaimLink();b.remove();msg.textContent=r.data+' songs added to your library.';libraryUser=undefined;await refreshLibrary(user);}catch(e){msg.textContent=e.message;b.disabled=false;}};
         location.hash='library';return;
       }
     }
@@ -296,7 +311,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
       label.append(el);form.append(label);fields.push(el);
     }
     const submit=document.createElement('button');submit.type='submit';submit.className='button';submit.textContent=master?'CLAIM TWO PLAYS':'CLAIM THREE SONGS';form.append(submit);
-    form.onsubmit=async e=>{e.preventDefault();const ids=fields.map(f=>f.value);if(ids.some(x=>!x)||new Set(ids).size!==ids.length){msg.textContent='Select different songs in every field.';return;}if(!confirm(master?'Confirm your one song for two plays? No swaps.':'Confirm your permanent song and two single plays? No swaps.'))return;submit.disabled=true;try{const {browser,device}=claimTokens();const result=master?await client.rpc('vip_redeem_master',{pass_code:masterCode,device_code:browser,selected_song:ids[0],device_fingerprint:device}):await client.rpc('vip_redeem_bound_pass',{pass_code:vipCode,browser_id:browser,selected_songs:ids,device_fingerprint:device});if(result.error)throw Error(result.error.message);clearClaimLink();form.remove();msg.textContent=master?'Your selected song is ready for two full plays.':'One permanent song and two single-play songs unlocked.';libraryUser=undefined;await refreshLibrary(user);await vipRefresh(user);}catch(e){msg.textContent=e.message;submit.disabled=false;}};
+    form.onsubmit=async e=>{e.preventDefault();const ids=fields.map(f=>f.value);if(ids.some(x=>!x)||new Set(ids).size!==ids.length){msg.textContent='Select different songs in every field.';return;}if(!confirm(master?'Confirm your one song for two plays? No swaps.':'Confirm your permanent song and two single plays? No swaps.'))return;submit.disabled=true;try{const {browser,device}=claimTokens();const result=master?await redeemTracked('master',masterCode,browser,device,[ids[0]]):await redeemTracked('dj',vipCode,browser,device,ids);if(result.error)throw Error(result.error.message);clearClaimLink();form.remove();msg.textContent=master?'Your selected song is ready for two full plays.':'One permanent song and two single-play songs unlocked.';libraryUser=undefined;await refreshLibrary(user);await vipRefresh(user);}catch(e){msg.textContent=e.message;submit.disabled=false;}};
     location.hash='library';
   }
   let vipVersion=0;
