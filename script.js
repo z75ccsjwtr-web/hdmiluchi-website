@@ -256,7 +256,14 @@ document.querySelector('#year').textContent = new Date().getFullYear();
   const catalogStatus=document.getElementById('catalog-status');
   catalogStatus.before(vipChoose);
   let vipChoiceVersion=0;
-  let claimViewKey=null, previewSelector=null, claimSignInRequested=false;
+  let claimViewKey=null, previewSelector=null, claimVerified=false;
+  const hasClaim=()=>Boolean(vipCode||masterCode);
+  const isAuthFragment=()=>/access_token=|refresh_token=|error=|error_description=|type=recovery/.test(location.hash);
+  const guardClaimRoute=()=>{
+    if(hasClaim()&&!claimVerified&&!isAuthFragment()&&location.hash!=='#account')location.hash='account';
+  };
+  window.addEventListener('hashchange',guardClaimRoute);
+  guardClaimRoute();
   function renderPreviewClaimButtons(){
     const root=document.getElementById('catalog-releases');
     if(!root)return;
@@ -279,7 +286,6 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     }
   }
   document.addEventListener('hdmi-catalog-rendered',renderPreviewClaimButtons);
-  if((vipCode||masterCode)&&(!location.hash||['#home','#account','#library'].includes(location.hash)))location.hash='store';
   async function redeemTracked(mode,code,browser,device,ids){
     const session=await client.auth.getSession();
     if(session.error||!session.data.session?.access_token)throw Error('Please sign in again.');
@@ -342,8 +348,9 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     form.append(label,submit);return check;
   }
   async function showVipChoice(user){
-    const key=[masterCode||'',vipCode||'',user?.id||'signed-out',Boolean(user?.email_confirmed_at)].join(':');
-    if(claimViewKey===key)return;
+    claimVerified=Boolean(user?.id&&user?.email_confirmed_at);
+    const key=[masterCode||'',vipCode||'',user?.id||'signed-out',claimVerified].join(':');
+    if(claimViewKey===key){guardClaimRoute();return;}
     claimViewKey=key;
     const v=++vipChoiceVersion;previewSelector=null;vipChoose.replaceChildren();renderPreviewClaimButtons();
     vipChoose.hidden=!vipCode&&!masterCode;
@@ -351,14 +358,11 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     const master=!!masterCode;
     const msg=document.createElement('p');msg.setAttribute('role','status');vipChoose.append(msg);
     if(!user||!user.email_confirmed_at){
-      msg.textContent='Listen to the free previews below. Sign in with your verified fan account when you are ready to choose and activate your claim. Previewing will not use your claim.';
-      const login=document.createElement('button');login.type='button';login.className='button';login.textContent='SIGN IN TO CLAIM';
-      login.onclick=()=>{claimSignInRequested=true;location.hash='account';setMessage('Sign in with a verified fan account, then return to your music claim.');};
-      vipChoose.append(login);
-      if(!claimSignInRequested)location.hash='store';
+      vipChoose.hidden=true;
+      guardClaimRoute();
+      setMessage(user?'Verify your email before accessing claim previews.':'Sign in with your verified fan account to hear the previews and then choose your music.');
       return;
     }
-    claimSignInRequested=false;
     location.hash='store';
     let kind=master?'master':'dj';
     if(master){
@@ -481,7 +485,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     forms.hidden = signedIn;
     sessionPanel.hidden = !signedIn;
     signedInEmail.textContent = signedIn ? user.email : '';
-    if (signedIn) setMessage('You are signed in. Visit My Music to access your library.');
+    if (signedIn) setMessage(hasClaim()?'Signed in. Opening your claim previews…':'You are signed in. Visit My Music to access your library.');
   };
 
   signupForm.addEventListener('submit', async (event) => {
