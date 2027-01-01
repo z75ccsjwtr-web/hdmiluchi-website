@@ -279,26 +279,64 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     for(const k of ['master','vip','card'])url.searchParams.delete(k);
     masterCode=null;vipCode=null;history.replaceState(null,'',url);
   }
+  const claimRules={
+    master:{title:'MASTER PASS — 1 SONG, 2 PLAYS',items:[
+      'Choose one currently published, eligible song. Your selection cannot be changed.',
+      'You receive two total full-play authorizations, not two extra replays. No permanent library access.',
+      'Start your first play within 30 minutes after activating. Refreshing or restarting the browser session loses remaining limited access.',
+      'A verified fan account is required. Only one Master redemption per verified account; each link can be used once. Browser/device checks also apply.'
+    ]},
+    dj:{title:'DJ SPECIAL — 3 SONGS, 1 PLAY EACH',items:[
+      'Choose three different currently published, eligible songs. No swaps after activation.',
+      'Each selected song has one full-play authorization. None stay in your library.',
+      'Redeem the pass within its 10-minute link validity. Start each song within 30 minutes after activating; refreshing loses remaining limited access.',
+      'A verified fan account is required. Only one DJ redemption per verified account; each link can be used once. Browser/device checks also apply.'
+    ]},
+    catalog:{title:'TRACKED FULL CATALOG — PERMANENT ACCESS',items:[
+      'Adds all currently published songs you do not already own to your fan library.',
+      'Music remains accessible in your library without a play limit until HDmiLuchi revokes the granted access.',
+      'Future releases are not automatically included.',
+      'Only the verified account assigned by the artist can redeem this link. One redemption per account; the link cannot grant access again after redemption.'
+    ]}
+  };
+  function appendClaimRules(parent,kind){
+    const panel=document.createElement('div');panel.style.cssText='border:1px solid #315273;border-radius:12px;padding:14px;margin:12px 0;background:#0c1625';
+    const title=document.createElement('h3');title.textContent=claimRules[kind].title;title.style.cssText='font-size:17px;color:#8fcfff;margin:0 0 12px';
+    const list=document.createElement('ul');list.style.cssText='padding-left:20px;line-height:1.5;margin:0';
+    for(const rule of claimRules[kind].items){const li=document.createElement('li');li.textContent=rule;li.style.marginBottom='8px';list.append(li);}
+    panel.append(title,list);parent.append(panel);return panel;
+  }
+  function requireClaimAcknowledgment(form,submit){
+    const label=document.createElement('label');label.style.cssText='display:flex;gap:10px;align-items:flex-start;margin:16px 0;color:#dceeff';
+    const check=document.createElement('input');check.type='checkbox';check.required=true;check.style.cssText='width:20px;height:20px;flex-shrink:0;margin-top:2px';
+    label.append(check,document.createTextNode('I have read and understand these rules. I am ready to activate my claim.'));
+    submit.disabled=true;check.addEventListener('change',()=>submit.disabled=!check.checked);
+    form.append(label,submit);return check;
+  }
   async function showVipChoice(user){
     const v=++vipChoiceVersion;vipChoose.replaceChildren();
     if(!vipCode&&!masterCode)return;
     const master=!!masterCode;
-    const msg=document.createElement('p');vipChoose.append(msg);
-    if(!user){msg.textContent='Sign in with a verified fan account to claim music.';location.hash='account';setMessage(msg.textContent);return;}
+    const msg=document.createElement('p');msg.setAttribute('role','status');vipChoose.append(msg);
+    if(!user){msg.textContent='Sign in with a verified fan account. You will review the rules before activating your claim.';location.hash='account';setMessage(msg.textContent);return;}
     if(master){
       const result=await client.rpc('vip_master_claim_kind',{pass_code:masterCode});
       if(v!==vipChoiceVersion)return;
       if(result.error){msg.textContent='Unable to check claim. Please try again.';return;}
       if(!result.data){clearClaimLink();vipChoose.replaceChildren();return;}
       if(result.data==='catalog'){
-        msg.textContent='Claim the currently published songs you do not already own. Access remains until the artist revokes it.';
-        const b=document.createElement('button');b.type='button';b.className='button';b.textContent='CLAIM FULL CATALOG';vipChoose.append(b);
-        const pause=document.createElement('button');pause.type='button';pause.className='button';pause.hidden=true;pause.textContent='PAUSE';pause.onclick=()=>{if(a.paused){a.play().catch(()=>{status.textContent='Playback unavailable';});}else a.pause();};a.addEventListener('play',()=>pause.textContent='PAUSE');a.addEventListener('pause',()=>pause.textContent='RESUME');a.addEventListener('ended',()=>{a.removeAttribute('src');a.load();pause.hidden=true;b.disabled=remaining<=0;if(remaining===0)item.remove();});
-        b.onclick=async()=>{if(!confirm('Claim the full published catalog?'))return;b.disabled=true;try{const {browser,device}=claimTokens();const r=await redeemTracked('master',masterCode,browser,device,[]);if(r.error)throw Error(r.error.message);clearClaimLink();b.remove();msg.textContent=r.data+' songs added to your library.';libraryUser=undefined;await refreshLibrary(user);}catch(e){msg.textContent=e.message;b.disabled=false;}};
+        msg.textContent='Review your full-catalog claim before activating.';
+        const rules=appendClaimRules(vipChoose,'catalog');
+        const form=document.createElement('form');vipChoose.append(form);
+        const b=document.createElement('button');b.type='submit';b.className='button';b.textContent='ACTIVATE FULL CATALOG';
+        const accepted=requireClaimAcknowledgment(form,b);
+        form.onsubmit=async e=>{e.preventDefault();if(!accepted.checked||b.disabled)return;b.disabled=true;accepted.disabled=true;try{const {browser,device}=claimTokens();const r=await redeemTracked('master',masterCode,browser,device,[]);if(r.error)throw Error(r.error.message);clearClaimLink();rules.remove();form.remove();msg.textContent=r.data+' songs added to your library.';libraryUser=undefined;await refreshLibrary(user);}catch(e){msg.textContent=e.message;accepted.disabled=false;b.disabled=!accepted.checked;}};
         location.hash='library';return;
       }
     }
-    msg.textContent=master?'Choose ONE song for two total full plays. Start within 30 minutes; refreshing loses the claim.':'Choose three different songs, one full play each. No songs stay in your library. Start each within 30 minutes; refreshing loses limited access.';
+    msg.textContent='Review the rules and choose your songs before activating.';
+    const rules=appendClaimRules(vipChoose,master?'master':'dj');
+    location.hash='library';
     const r=await client.from('songs').select('id,title').eq('is_published',true).order('display_order');
     if(v!==vipChoiceVersion)return;
     if(r.error){msg.textContent='Song selection unavailable.';return;}
@@ -310,9 +348,9 @@ document.querySelector('#year').textContent = new Date().getFullYear();
       for(const t of r.data)el.append(new Option(t.title,t.id));
       label.append(el);form.append(label);fields.push(el);
     }
-    const submit=document.createElement('button');submit.type='submit';submit.className='button';submit.textContent=master?'CLAIM TWO PLAYS':'CLAIM THREE SONGS';form.append(submit);
-    form.onsubmit=async e=>{e.preventDefault();const ids=fields.map(f=>f.value);if(ids.some(x=>!x)||new Set(ids).size!==ids.length){msg.textContent='Select different songs in every field.';return;}if(!confirm(master?'Confirm your one song for two plays? No swaps.':'Confirm your three single-play songs? No swaps.'))return;submit.disabled=true;try{const {browser,device}=claimTokens();const result=master?await redeemTracked('master',masterCode,browser,device,[ids[0]]):await redeemTracked('dj',vipCode,browser,device,ids);if(result.error)throw Error(result.error.message);clearClaimLink();form.remove();msg.textContent=master?'Your selected song is ready for two full plays.':'Three songs unlocked for one full play each. No permanent access.';libraryUser=undefined;await refreshLibrary(user);await vipRefresh(user);}catch(e){msg.textContent=e.message;submit.disabled=false;}};
-    location.hash='library';
+    const submit=document.createElement('button');submit.type='submit';submit.className='button';submit.textContent=master?'ACTIVATE TWO PLAYS':'ACTIVATE THREE SINGLE PLAYS';
+    const accepted=requireClaimAcknowledgment(form,submit);
+    form.onsubmit=async e=>{e.preventDefault();if(!accepted.checked||submit.disabled)return;const ids=fields.map(f=>f.value);if(ids.some(x=>!x)||new Set(ids).size!==ids.length){msg.textContent='Select different songs in every field.';return;}submit.disabled=true;accepted.disabled=true;try{const {browser,device}=claimTokens();const result=master?await redeemTracked('master',masterCode,browser,device,[ids[0]]):await redeemTracked('dj',vipCode,browser,device,ids);if(result.error)throw Error(result.error.message);clearClaimLink();rules.remove();form.remove();msg.textContent=master?'Your selected song is ready for two full plays.':'Three songs unlocked for one full play each. No permanent access.';libraryUser=undefined;await refreshLibrary(user);await vipRefresh(user);}catch(e){msg.textContent=e.message;accepted.disabled=false;submit.disabled=!accepted.checked;}};
   }
   let vipVersion=0;
   async function vipRefresh(user){
