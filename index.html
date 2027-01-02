@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#07090d">
-  <meta name="description" content="HDmiLuchi — independent music. Own the music. Support the artist.">
+  <meta name="description" content="HDmiLuchi — independent music. Free previews and fan access.">
   <title>HDmiLuchi🎧 — Independent Music</title>
-  <link rel="stylesheet" href="styles.css?v=hdm-mobile-text-fix-1">
+  <link rel="stylesheet" href="styles.css?v=music-9">
 <style>
 .home-counters{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#090b10;border-top:1px solid #285fa8;border-bottom:1px solid #285fa8;text-align:left}
 .home-counters>div:first-child{max-width:70%;overflow-wrap:anywhere}
@@ -26,12 +26,22 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
 #banner-home nav{inset:86.7% 0 0!important;border:0!important}
 #banner-home[hidden]{display:none!important}
 
+@media (min-aspect-ratio: 6/5) {
+#banner-home>img{margin-bottom:0}
+#banner-home{padding-bottom:0;background:#03060b}
+#banner-home nav{position:relative!important;inset:auto!important;min-height:clamp(55px,6vw,90px);border-bottom:1px solid #20416a!important}
+#banner-home nav{display:grid!important;grid-template-columns:repeat(6,1fr);background:#03060b;border-top:1px solid #439fff!important}
+#banner-home nav a{position:static!important;width:auto!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#e2efff;text-decoration:none;border-right:1px solid #20416a;font:700 clamp(9px,1.1vw,18px) Arial,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+#banner-home nav a::before{content:attr(data-symbol);font-size:clamp(15px,2vw,32px);color:#69caff}
+#banner-home nav a::after{content:attr(aria-label)}
+#banner-home nav a:hover{background:#102541}
+}
 /* Portrait and narrow-screen homepage: preserve artwork proportions. */
 @media (max-aspect-ratio: 6/5) {
  body.home-room #home:not([hidden]){height:100vh;height:100dvh;min-height:0;justify-content:flex-start;overflow:hidden}
  body.home-room #banner-home:not([hidden]){width:100%!important;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;isolation:isolate;overflow:hidden}
- #banner-home::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(4,10,23,.25),rgba(4,10,23,.55)),url("assets/home-banner-new-sound.svg") center/cover no-repeat;filter:blur(12px);transform:scale(1.08)}
- #banner-home>img{width:100%!important;height:auto!important;clip-path:inset(0 0 13.3% 0);margin-top:-8%;filter:drop-shadow(0 0 16px #071b3c)}
+ #banner-home::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(4,10,23,.25),rgba(4,10,23,.55)),url("assets/IMG_1013.jpeg") center/cover no-repeat;filter:blur(12px);transform:scale(1.08)}
+ #banner-home>img{width:100%!important;height:auto!important;margin-top:-8%;filter:drop-shadow(0 0 16px #071b3c)}
  #banner-home nav{inset:auto 0 0!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));background:#070b14!important;border-top:1px solid #429aff!important;z-index:2}
  #banner-home nav a{position:static!important;width:auto!important;min-height:54px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#d8eaff!important;border:1px solid #20416a!important;font-size:clamp(10px,2.8vw,14px);letter-spacing:.04em;text-transform:uppercase;text-decoration:none}
  #banner-home nav a::before{content:attr(data-symbol);font-size:20px;color:#62c9ff;line-height:1}
@@ -46,7 +56,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
 .instagram-promo-detail{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;color:#dceeff}
 .instagram-promo-detail[hidden]{display:none!important}
 .instagram-promo-detail .button{font-size:11px;padding:5px 12px;min-height:0}
-#store .instagram-promo{width:calc(100% - 14vw);margin:0 7vw 18px;border:1px solid #2787ff;border-radius:12px}
+#releases .instagram-promo{width:calc(100% - 14vw);margin:0 7vw 18px;border:1px solid #2787ff;border-radius:12px}
 </style>
 </head>
 <body>
@@ -55,8 +65,8 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
     <a class="brand" href="#home" aria-label="HDmiLuchi home">HDmi<span>Luchi</span><b>🎧</b></a>
     <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button>
     <nav id="nav">
-      <a href="#home">Home</a><a href="#store">Current Project</a><a href="#library">My Music</a>
-      <a href="#bitcoin">Project Info</a><a href="#contact">Contact</a><a href="#account">Account</a>
+      <a href="#home">Home</a><a href="#releases">Current Project</a><a href="#library">My Music</a>
+      <a href="#project-info">Project Info</a><a href="#contact">Contact</a><a href="#account">Account</a>
     </nav>
   </header>
 
@@ -64,13 +74,13 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
   <main>
     <section id="home" style="position:relative;background:#07090d">
       <div id="banner-home" hidden style="position:relative;width:100%;max-width:100%;margin:auto">
-        <img src="assets/home-banner-new-sound.svg" alt="HDmiLuchi — Independent. Unfiltered. Unstoppable." style="display:block;width:100%;height:auto" onload="document.getElementById('banner-home').hidden=false;document.getElementById('home-fallback').style.display='none'">
+        <img src="assets/IMG_1013.jpeg" alt="HDmiLuchi — Independent. Unfiltered. Unstoppable." style="display:block;width:100%;height:auto" onload="document.getElementById('banner-home').hidden=false;document.getElementById('home-fallback').style.display='none'">
         <div class="sky-stars" aria-hidden="true"><i style="left:4%;top:7%;animation-delay:0s;animation-duration:3s"></i><i style="left:8%;top:12%;animation-delay:-0.73s;animation-duration:4s"></i><i style="left:25%;top:5%;animation-delay:-1.46s;animation-duration:5s"></i><i style="left:42%;top:4%;animation-delay:-2.19s;animation-duration:6s"></i><i style="left:47%;top:9%;animation-delay:-2.92s;animation-duration:3s"></i><i style="left:67%;top:5%;animation-delay:-3.65s;animation-duration:4s"></i><i style="left:72%;top:9%;animation-delay:-4.38s;animation-duration:5s"></i><i style="left:89%;top:5%;animation-delay:-5.109999999999999s;animation-duration:6s"></i><i style="left:95%;top:12%;animation-delay:-5.84s;animation-duration:3s"></i><i style="left:58%;top:3%;animation-delay:-6.57s;animation-duration:4s"></i><i style="left:14%;top:4%;animation-delay:-7.3s;animation-duration:5s"></i><i style="left:80%;top:3%;animation-delay:-8.03s;animation-duration:6s"></i></div>
         <nav aria-label="Homepage navigation" style="display:block;position:absolute;inset:86.7% 0 0; background:transparent;padding:0;margin:0">
           <a href="#home" aria-label="Home" data-symbol="⌂" title="Home" style="position:absolute;top:0;bottom:0;left:0%;width:16.5%;display:block;background:transparent;border:0;padding:0"></a>
-          <a href="#store" aria-label="Current Project" data-symbol="♫" title="Current Project" style="position:absolute;top:0;bottom:0;left:16.5%;width:17.1%;display:block;background:transparent;border:0;padding:0"></a>
+          <a href="#releases" aria-label="Current Project" data-symbol="♫" title="Current Project" style="position:absolute;top:0;bottom:0;left:16.5%;width:17.1%;display:block;background:transparent;border:0;padding:0"></a>
           <a href="#library" aria-label="My Music" data-symbol="♬" title="My Music" style="position:absolute;top:0;bottom:0;left:33.6%;width:14.1%;display:block;background:transparent;border:0;padding:0"></a>
-          <a href="#bitcoin" aria-label="Project Info" data-symbol="♫" title="Project Info" style="position:absolute;top:0;bottom:0;left:47.7%;width:17.1%;display:block;background:transparent;border:0;padding:0"></a>
+          <a href="#project-info" aria-label="Project Info" data-symbol="♫" title="Project Info" style="position:absolute;top:0;bottom:0;left:47.7%;width:17.1%;display:block;background:transparent;border:0;padding:0"></a>
           <a href="#contact" aria-label="Contact" data-symbol="✉" title="Contact" style="position:absolute;top:0;bottom:0;left:64.8%;width:18.2%;display:block;background:transparent;border:0;padding:0"></a>
           <a href="#account" aria-label="Account" data-symbol="♙" title="Account" style="position:absolute;top:0;bottom:0;left:83%;width:17%;display:block;background:transparent;border:0;padding:0"></a>
         </nav>
@@ -80,7 +90,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
         <p class="eyebrow"><span></span> INDEPENDENT. UNFILTERED. UNSTOPPABLE.</p>
         <h1>THE SOUND.<br><em>THE OWNERSHIP.</em></h1>
         <p class="lede">Discover the music. Experience the current project.</p>
-        <a class="button" href="#store">ENTER THE CURRENT PROJECT <span>↗</span></a>
+        <a class="button" href="#releases">ENTER THE CURRENT PROJECT <span>↗</span></a>
       </div>
       <div class="hero-orbit" aria-hidden="true"><div class="orbit-ring"></div><div class="orbit-core">HD<br><small>ML</small></div></div>
       <div class="hero-foot"><span>HDMILUCHI AUDIO EXPERIENCE</span><span>EST. INDEPENDENT</span></div>
@@ -95,7 +105,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
     </section>
 
     
-<section id="store" aria-label="Current project" style="padding:0">
+<section id="releases" aria-label="Current project" style="padding:0">
       <div class="section" style="padding-bottom:20px"><p class="eyebrow">HDmiLuchi🎧</p><h2>CURRENT <em>PROJECT</em></h2></div>
 <div id="instagram-free-note" class="instagram-promo"><a class="instagram-follow" href="https://www.instagram.com/_hdmiluchi_/" target="_blank" rel="noopener noreferrer" aria-label="Follow HDmiLuchi on Instagram (opens in a new tab)"><strong>📸 FOLLOW INSTAGRAM FOR FREE MUSIC ACCESS</strong><span>@_hdmiluchi_ ↗</span></a><div class="instagram-promo-detail"><small>Follow for free music access and preview updates.</small><button id="instagram-free-note-ok" type="button" class="button">OK</button></div></div>
 <script>document.getElementById("instagram-free-note-ok").addEventListener("click",()=>document.querySelector("#instagram-free-note .instagram-promo-detail").hidden=true);</script>
@@ -103,7 +113,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
       <div id="catalog-releases"></div>
       <div style="padding:0 7vw 24px"><button id="catalog-retry" type="button" class="button">REFRESH CURRENT PROJECT</button></div>
       <template id="release-template">
-        <section class="section store">
+        <section class="section releases">
           <div class="section-head"><p class="eyebrow drop-label"></p><h2 class="drop-heading"></h2></div>
           <article class="release">
             <div class="artwork"><img class="cover-image" alt="" loading="lazy" hidden><div class="art-placeholder" hidden><strong>HDmiLuchi</strong><small>Cover unavailable</small></div></div>
@@ -130,7 +140,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
       <div class="locked-panel"><span class="lock">⌑</span><strong>FAN LIBRARY</strong><div id="fan-library" role="status" style="width:100%">Sign in to access your available music.</div></div>
     </section>
 
-    <section class="section split bitcoin" id="bitcoin"><div><h2>PROJECT <em>INFORMATION</em></h2><p>Explore the current project and listen to the previews.</p><a class="button" href="#store">CURRENT PROJECT</a></div></section>
+    <section class="section split project-info" id="project-info"><div><h2>PROJECT <em>INFORMATION</em></h2><p>Explore the current project and listen to the previews.</p><a class="button" href="#releases">CURRENT PROJECT</a></div></section>
 
     <section class="section split" id="account">
       <div><p class="eyebrow">FAN ACCESS</p><h2>YOUR <em>ACCOUNT</em></h2><p class="muted">Create a fan account or sign in to access your personal music area. Use an email address you can access to confirm registration.</p>
@@ -167,7 +177,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
 
     <section class="section contact" id="contact">
       <p class="eyebrow">STAY CONNECTED</p><h2>CONTACT <em>HDMILUCHI</em></h2>
-      <p class="muted">For customer support, account questions or music inquiries, contact us directly.</p>
+      <p class="muted">For account help or music inquiries, contact us directly.</p>
       <p><a href="https://www.instagram.com/_hdmiluchi_/" target="_blank" rel="noopener noreferrer" style="color:#8fcfff;overflow-wrap:anywhere">Instagram: @_hdmiluchi_ (fastest response)</a></p>
       <p><a href="mailto:Support.hdmiluchi@gmail.com" style="color:#8fcfff;overflow-wrap:anywhere">Support.hdmiluchi@gmail.com</a></p>
     </section>
@@ -175,14 +185,14 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
   <footer><span>© <span id="year"></span> HDmiLuchi🎧</span><span>INDEPENDENT BY DESIGN.</span></footer>
   <script>
   (() => {
-    const rooms = new Set(['home','store','library','bitcoin','contact','account']);
+    const rooms = new Set(['home','releases','library','project-info','contact','account']);
     const sections = Array.from(document.querySelectorAll('main > section'));
     function showRoom() {
       const hash = location.hash.slice(1);
-      const room = hash === 'second-release' ? 'store' : rooms.has(hash) ? hash : 'home';
+      const room = hash === 'second-release' ? 'releases' : rooms.has(hash) ? hash : 'home';
       document.body.classList.toggle('home-room', room === 'home');
       for (const section of sections) {
-        const visible = section.id === room || (room === 'store' && section.id === 'second-release');
+        const visible = section.id === room || (room === 'releases' && section.id === 'second-release');
         if (!visible) section.querySelectorAll('audio').forEach(audio => audio.pause());
         section.hidden = !visible;
       }
@@ -200,7 +210,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="script.js?v=album-cards-8"></script>
+  <script src="script.js?v=music-9"></script>
   <script>
   (() => {
     const config=window.HDMI_SUPABASE_CONFIG;
@@ -283,7 +293,7 @@ body.home-room .home-counters{width:min(100%,calc((100dvh - 100px) * 1.779));fle
       }
     }
     function onRoom(){
-      if(location.hash==='#store'||location.hash==='#second-release')loadCatalog();
+      if(location.hash==='#releases'||location.hash==='#second-release')loadCatalog();
       else if(pending){version++;pending.abort();pending=null;retry.disabled=false;}
     }
     retry.addEventListener('click',loadCatalog);
@@ -305,8 +315,8 @@ body.access-locked{overflow:hidden}
 <div id="access-ack" role="dialog" aria-modal="true" aria-labelledby="access-ack-title">
   <div class="ack-card">
     <h2 id="access-ack-title">ACCESS ACKNOWLEDGMENT</h2>
-    <p>This site and its music are not paid access. Full claims are available only through a verified account.</p>
-    <label><input id="access-ack-check" type="checkbox"><span>I understand that I did not pay for access to this site or its music.</span></label>
+    <p>This site and its music are free. Full claims are available only through a verified account.</p>
+    <label><input id="access-ack-check" type="checkbox"><span>I understand that access to this site and its music is free.</span></label>
     <button id="access-ack-continue" type="button" disabled>CONTINUE</button>
   </div>
 </div>

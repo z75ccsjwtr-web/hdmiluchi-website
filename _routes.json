@@ -1,7 +1,1 @@
-{
-  "version": 1,
-  "include": [
-    "/api/claim"
-  ],
-  "exclude": []
-}
+{"version":1,"include":["/","/api/claim"],"exclude":[]}

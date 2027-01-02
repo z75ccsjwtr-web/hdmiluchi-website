@@ -1,24 +1,9 @@
-# HDmiLuchi🎧 — official artist and music website
+# HDmiLuchi 🎧 — Free independent music
 
-A dark, sleek HDmiLuchi fan website for previews, account access, and a private music library.
+Listen to releases at https://hdmiluchi-website.pages.dev/. Previews are free and open to everyone. Sign in with a verified fan account to claim music.
 
-## Included
-- Dark black / chrome / electric-blue design
-- Home, releases, My Music, project information, contact, and account sections
-- Short preview player
-- Fan authentication and private library access
-- Separate administrator area
-- Protected full-track delivery
+- Master passes grant one eligible song for two full plays.
+- DJ passes grant three different songs for one play each.
+- Tracked album cards grant the currently published catalog once. Access stays in the fan’s library until revoked.
 
-## Music and privacy
-- Keep full master tracks private; do not place them in public static assets.
-- Publish only prepared copies with identifying metadata removed.
-- Test account access, expired links, duplicate claims, and protected playback before launch.
-
-## Zero-upfront-cost rule
-This project uses no paid dependencies. Hosting and database limits should be reviewed before launch.
-
-## Release status
-- Freaknicc: first single; cleaned preview included.
-- Addicted: second single; approved cover art and preview.
-- Private master-link claims grant the published album to a verified fan account once and preserve it in that account’s library.
+Full tracks belong in private storage. Keep fan data and claim links private.

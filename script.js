@@ -43,7 +43,16 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     return;
   }
 
-  const client = window.supabase.createClient(config.url, config.publishableKey, {
+  let musicBucketName;
+ async function musicBucket(){
+   if(!musicBucketName){
+     const result=await client.rpc('private_music_bucket');
+     if(result.error||!result.data)throw Error('Private music is temporarily unavailable.');
+     musicBucketName=result.data;
+   }
+   return musicBucketName;
+ }
+ const client = window.supabase.createClient(config.url, config.publishableKey, {
     auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
   });
 
@@ -143,7 +152,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
       const value=raw.trim();
       const project=new URL(config.url);
       let u=new URL(value,location.href);
-      // Older release records may store the bucket-relative object name rather than a full URL.
+      // Older release records may contain the bucket-relative object name rather than a full URL.
       if(!/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(value) && !value.startsWith('assets/')) {
         const path=value.replace(/^cover-artwork\//,'');
         if(path.split('/').some(part=>!part||part==='.'||part==='..')) return null;
@@ -225,7 +234,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
           play.addEventListener('click', async () => {
             play.disabled=true; status.textContent='Preparing playback…';
             try {
-              const {data:link,error} = await client.storage.from('purchased-music').createSignedUrl(track.audio_path,600);
+              const {data:link,error} = await client.storage.from(await musicBucket()).createSignedUrl(track.audio_path,600);
               if(version!==libraryVersion)return;
               if(error||!link?.signedUrl)throw Error('Playback unavailable');
               audio.src=link.signedUrl; audio.hidden=false; status.textContent='Press play on the audio player. Reload track if the link expires.';
@@ -374,11 +383,11 @@ document.querySelector('#year').textContent = new Date().getFullYear();
     if(master){
       const result=await client.rpc('vip_master_claim_kind',{pass_code:masterCode});
       if(v!==vipChoiceVersion)return;
-      if(result.error){location.hash='store';msg.textContent='Unable to check claim. Please try again.';claimViewKey=null;return;}
+      if(result.error){location.hash='releases';msg.textContent='Unable to check claim. Please try again.';claimViewKey=null;return;}
       if(!result.data){location.replace('/');return;}
       if(result.data==='catalog')kind='catalog';
     }
-    location.hash='store';
+    location.hash='releases';
     msg.textContent=kind==='catalog'?'Preview the releases below, then activate the full catalog when ready.':'Listen to any previews below and select directly from the song cards. Your claim starts only when you activate it.';
     const rules=appendClaimRules(vipChoose,kind);
     const form=document.createElement('form');vipChoose.append(form);
