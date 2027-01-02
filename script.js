@@ -259,11 +259,18 @@ document.querySelector('#year').textContent = new Date().getFullYear();
   let claimViewKey=null, previewSelector=null, claimVerified=false;
   const hasClaim=()=>Boolean(vipCode||masterCode);
   const isAuthFragment=()=>/access_token=|refresh_token=|error=|error_description=|type=recovery/.test(location.hash);
+  let pendingCardCheck=!!masterCode;
   const guardClaimRoute=()=>{
-    if(hasClaim()&&!claimVerified&&!isAuthFragment()&&location.hash!=='#account')location.hash='account';
+    if(!pendingCardCheck&&hasClaim()&&!claimVerified&&!isAuthFragment()&&location.hash!=='#account')location.hash='account';
   };
   window.addEventListener('hashchange',guardClaimRoute);
-  guardClaimRoute();
+  if(masterCode){
+    const code=masterCode;
+    Promise.race([client.rpc('album_card_spent',{pass_code:code}),new Promise(resolve=>setTimeout(()=>resolve({}),4500))]).then(({data})=>{
+      if(data===true&&masterCode===code){location.replace('/');return;}
+      pendingCardCheck=false;guardClaimRoute();
+    }).catch(()=>{pendingCardCheck=false;guardClaimRoute();});
+  }else guardClaimRoute();
   function renderPreviewClaimButtons(){
     const root=document.getElementById('catalog-releases');
     if(!root)return;
@@ -330,7 +337,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
       'Adds all currently published songs you do not already own to your fan library.',
       'Music remains accessible in your library without a play limit until HDmiLuchi revokes the granted access.',
       'Future releases are not automatically included.',
-      'Only the verified account assigned by the artist can redeem this link. One redemption per account; the link cannot grant access again after redemption.'
+      'A printed album card goes to the first eligible verified fan who activates it. Assigned links require the designated account. One album claim per account and browser. Each link works once.'
     ]}
   };
   function appendClaimRules(parent,kind){
@@ -363,15 +370,15 @@ document.querySelector('#year').textContent = new Date().getFullYear();
       setMessage(user?'Verify your email before accessing claim previews.':'Sign in with your verified fan account to hear the previews and then choose your music.');
       return;
     }
-    location.hash='store';
     let kind=master?'master':'dj';
     if(master){
       const result=await client.rpc('vip_master_claim_kind',{pass_code:masterCode});
       if(v!==vipChoiceVersion)return;
-      if(result.error){msg.textContent='Unable to check claim. Please try again.';claimViewKey=null;return;}
-      if(!result.data){clearClaimLink();vipChoose.replaceChildren();vipChoose.hidden=true;location.hash='home';return;}
+      if(result.error){location.hash='store';msg.textContent='Unable to check claim. Please try again.';claimViewKey=null;return;}
+      if(!result.data){location.replace('/');return;}
       if(result.data==='catalog')kind='catalog';
     }
+    location.hash='store';
     msg.textContent=kind==='catalog'?'Preview the releases below, then activate the full catalog when ready.':'Listen to any previews below and select directly from the song cards. Your claim starts only when you activate it.';
     const rules=appendClaimRules(vipChoose,kind);
     const form=document.createElement('form');vipChoose.append(form);
@@ -404,6 +411,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
         clearClaimLink();previewSelector=null;renderPreviewClaimButtons();rules.remove();form.remove();vipChoose.hidden=true;
         libraryUser=undefined;location.hash='library';await refreshLibrary(user);await vipRefresh(user);
       }catch(e){
+        if(master&&e.message==='Link unavailable'){location.replace('/');return;}
         msg.textContent=e.message;accepted.disabled=false;if(previewSelector)previewSelector.busy=false;paint();
       }
     };
